@@ -7,7 +7,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { getLocationOptions, getTherapies } from "@/lib/catalog-cache";
-import { groupHeading, searchGroupTitle, terapeutasCount } from "@/lib/labels";
+import { groupHeading, noLocalResultsMessage, searchGroupTitle, terapeutasCount } from "@/lib/labels";
 import { recordUnmetSearch } from "@/lib/rate-limit-server";
 import { searchProfiles, splitByGroup } from "@/lib/search";
 import { PAGE_SIZE, buildSearchHref, locationIdOf, parseSearchQuery } from "@/lib/search-query";
@@ -58,13 +58,15 @@ async function SearchContent({ searchParams }: { searchParams: RawParams }) {
     cityId: cities.some((option) => option.id === parsed.cityId) ? parsed.cityId : null,
   };
   const locationId = locationIdOf(query);
+  // The name of the chosen region or city (a city wins), for the line that explains an empty zone. / El nombre de la región o ciudad elegida (gana la ciudad), para la línea que explica una zona vacía.
+  const zoneName = cities.find((option) => option.id === query.cityId)?.name ?? regions.find((option) => option.id === query.regionId)?.name ?? "";
 
   return (
     <>
       <div className="mt-4">
         <SearchForm therapies={therapies} countries={countries} regions={regions} cities={cities} query={query} />
       </div>
-      <Results query={query} therapyId={query.therapyId} locationId={locationId} therapyName={therapies.find((o) => o.id === query.therapyId)?.name ?? ""} />
+      <Results query={query} therapyId={query.therapyId} locationId={locationId} therapyName={therapies.find((o) => o.id === query.therapyId)?.name ?? ""} zoneName={zoneName} />
     </>
   );
 }
@@ -74,9 +76,10 @@ type ResultsProps = {
   therapyId: number | null;
   locationId: number | null;
   therapyName: string;
+  zoneName: string;
 };
 
-async function Results({ query, therapyId, locationId, therapyName }: ResultsProps) {
+async function Results({ query, therapyId, locationId, therapyName, zoneName }: ResultsProps) {
   const client = createAnonClient();
   const { cards, total } = await searchProfiles(client, {
     therapyId,
@@ -125,6 +128,9 @@ async function Results({ query, therapyId, locationId, therapyName }: ResultsPro
   const lastPage = Math.max(1, Math.ceil(total / PAGE_SIZE));
   const singlePage = lastPage === 1;
   const zoneChosen = query.regionId !== null || query.cityId !== null;
+  // Results are ordered by group, so with no "En tu zona" card on the first page there is none at all.
+  // Los resultados vienen ordenados por grupo: sin ninguna tarjeta "En tu zona" en la primera página, no hay ninguna.
+  const emptyZone = zoneChosen && zoneName !== "" && query.page === 1 && !cards.some((card) => card.group === 1);
   return (
     <section aria-labelledby="results-title" className="mt-8">
       {/* One page: every group shows ITS OWN count and the total is not repeated (it was confusing: "2" above, "1" below).
@@ -134,6 +140,11 @@ async function Results({ query, therapyId, locationId, therapyName }: ResultsPro
       <h2 id="results-title" className={singlePage ? "sr-only" : "font-display text-2xl font-semibold text-tinta"}>
         {singlePage ? "Resultados de la búsqueda" : terapeutasCount(total)}
       </h2>
+      {emptyZone && (
+        <p role="status" className="mt-4 rounded-lg border border-aviso-borde bg-aviso-fondo p-3 text-aviso-texto">
+          {noLocalResultsMessage(zoneName, therapyName)}
+        </p>
+      )}
       {splitByGroup(cards).map((group) => (
         <div key={group.group} className="mt-6">
           <h3 className="mb-3 text-base font-semibold text-tinta">

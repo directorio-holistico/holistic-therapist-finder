@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { groupHeading, labelRateAudience, labelRateAudienceFor, searchGroupTitle, terapeutasCount } from "@/lib/labels";
+import { groupHeading, labelRateAudience, labelRateAudienceFor, noLocalResultsMessage, searchGroupTitle, terapeutasCount } from "@/lib/labels";
 
 describe("labelRateAudienceFor (public profile) / etiqueta de tarifa (perfil público)", () => {
   it("names the therapist's country / nombra el país del terapeuta", () => {
@@ -41,5 +41,12 @@ describe("counts in the group headings / cantidades en los títulos de grupo", (
     expect(groupHeading("En tu zona", 1)).toBe("En tu zona · 1 terapeuta");
     expect(groupHeading("Atienden a distancia en tu país", 3)).toBe("Atienden a distancia en tu país · 3 terapeutas");
     expect(groupHeading("", 2)).toBe("2 terapeutas");
+  });
+});
+
+describe("noLocalResultsMessage / aviso de zona sin terapeutas", () => {
+  it("names the zone, and the therapy when one was chosen / nombra la zona, y la terapia si se eligió una", () => {
+    expect(noLocalResultsMessage("Canarias", "")).toBe("Todavía no hay terapeutas en Canarias. Te mostramos a quienes atienden a distancia.");
+    expect(noLocalResultsMessage(" La Orotava ", " Reiki ")).toBe("Todavía no hay terapeutas de Reiki en La Orotava. Te mostramos a quienes atienden a distancia.");
   });
 });
