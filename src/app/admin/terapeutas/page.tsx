@@ -129,7 +129,7 @@ export default function TherapistsPage({ searchParams }: { searchParams: SearchP
     <main>
       <h1 className="mt-6 font-display text-3xl font-semibold text-tinta">Terapeutas</h1>
       <p className="mt-2 text-apagado">
-        Registro: cuándo se registró. Precios: la última vez que confirmó sus precios. El ícono abre WhatsApp si la persona lo marcó y cargó el número con el código de país. El mail solo se muestra de quien se registró y nunca guardó nada. Publicados: del más reciente al más antiguo según su primera publicación.
+        Registro: cuándo se registró. Precios: la última vez que confirmó sus precios. El ícono abre WhatsApp si la persona lo marcó y cargó el número con el código de país. El mail solo se muestra de quien se registró y nunca guardó nada. Publicados: del más reciente al más antiguo según su primera publicación. Sin publicar: del más reciente al más antiguo según su registro.
       </p>
       <Suspense fallback={<p className="mt-4 text-apagado">Cargando…</p>}>
         <List searchParams={searchParams} />

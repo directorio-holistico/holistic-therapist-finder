@@ -208,8 +208,17 @@ export function groupByState(rows: readonly TherapistRow[]): { state: TherapistS
   return STATE_ORDER.map((state) => ({
     state,
     title: STATE_TITLES[state],
-    rows: rows.filter((row) => row.state === state).sort(state === "published" ? (a, b) => ms(b.approvedAt) - ms(a.approvedAt) || byName(a, b) : byName),
+    rows: rows.filter((row) => row.state === state).sort(sorterOf(state)),
   })).filter((group) => group.rows.length > 0);
+}
+
+// Published: most recently published first. Unpublished (only registered): most recently registered first. The rest: by name.
+// Ties always go by name. / Publicados: el publicado hace menos primero. Sin publicar (solo registrados): el registrado hace menos primero.
+// El resto: por nombre. Los empates siempre por nombre.
+function sorterOf(state: TherapistState): (a: TherapistRow, b: TherapistRow) => number {
+  if (state === "published") return (a, b) => ms(b.approvedAt) - ms(a.approvedAt) || byName(a, b);
+  if (state === "unpublished") return (a, b) => ms(b.registeredAt) - ms(a.registeredAt) || byName(a, b);
+  return byName;
 }
 
 // ---- Filter by name and country (the address carries it: ?q=...&pais=AR) / Filtro por nombre y país (lo lleva la dirección) ----

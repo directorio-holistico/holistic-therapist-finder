@@ -186,6 +186,19 @@ describe("published containers go by the ORIGINAL publication date", () => {
   });
 });
 
+describe("unpublished containers go by REGISTRATION date, newest first", () => {
+  it("puts the most recently registered first and breaks ties by name", () => {
+    const registered = (id: string, name: string, createdAt: string) =>
+      build({ profile: profile({ id, display_name: name, approved_at: null }), person: person({ id: `u-${id}`, created_at: createdAt }), profileCode: "unpublished", revisionCode: null });
+    const rows = [
+      registered("a", "Beta", "2026-11-20T10:00:00Z"),
+      registered("b", "Alfa", "2026-11-27T10:00:00Z"),
+      registered("c", "Zeta", "2026-11-20T10:00:00Z"),
+    ].filter((row) => row !== null);
+    expect(groupByState(rows)[0]?.rows.map((row) => row.name)).toEqual(["Alfa", "Beta", "Zeta"]);
+  });
+});
+
 describe("phone of a profile that is not published yet (it lives in the revision)", () => {
   const types = new Map([[PHONE, "phone"]]);
   const payload = { contacts: [{ contact_type_id: PHONE, value: "+54 9 11 5555 1234", accepts_whatsapp: true }] };
