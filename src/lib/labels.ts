@@ -45,8 +45,8 @@ export function searchGroupTitle(group: number, zoneChosen: boolean): string {
   return SEARCH_GROUP_TITLES[group] ?? "";
 }
 
-// Said above the results when a region or a city was chosen but nobody lives there: the list that follows is only remote therapists,
-// and without this line it looks like the filter did not work. / Se dice arriba de los resultados cuando se eligió una región o ciudad
+// Said above the results when a country, region or city was chosen but nobody lives there: the list that follows is only remote therapists,
+// and without this line it looks like the filter did not work. / Se dice arriba de los resultados cuando se eligió un país, región o ciudad
 // pero no hay nadie ahí: lo que sigue son solo terapeutas a distancia, y sin esta línea parece que el filtro no funcionó.
 export function noLocalResultsMessage(zoneName: string, therapyName: string): string {
   const zone = zoneName.trim();

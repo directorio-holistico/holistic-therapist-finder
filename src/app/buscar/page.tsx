@@ -58,8 +58,13 @@ async function SearchContent({ searchParams }: { searchParams: RawParams }) {
     cityId: cities.some((option) => option.id === parsed.cityId) ? parsed.cityId : null,
   };
   const locationId = locationIdOf(query);
-  // The name of the chosen region or city (a city wins), for the line that explains an empty zone. / El nombre de la región o ciudad elegida (gana la ciudad), para la línea que explica una zona vacía.
-  const zoneName = cities.find((option) => option.id === query.cityId)?.name ?? regions.find((option) => option.id === query.regionId)?.name ?? "";
+  // The name of the chosen city, region or country (the most specific wins), for the line that explains an empty place.
+  // El nombre de la ciudad, región o país elegido (gana el más específico), para la línea que explica un lugar vacío.
+  const zoneName =
+    cities.find((option) => option.id === query.cityId)?.name ??
+    regions.find((option) => option.id === query.regionId)?.name ??
+    countries.find((option) => option.id === query.countryId)?.name ??
+    "";
 
   return (
     <>
@@ -128,9 +133,10 @@ async function Results({ query, therapyId, locationId, therapyName, zoneName }: 
   const lastPage = Math.max(1, Math.ceil(total / PAGE_SIZE));
   const singlePage = lastPage === 1;
   const zoneChosen = query.regionId !== null || query.cityId !== null;
-  // Results are ordered by group, so with no "En tu zona" card on the first page there is none at all.
-  // Los resultados vienen ordenados por grupo: sin ninguna tarjeta "En tu zona" en la primera página, no hay ninguna.
-  const emptyZone = zoneChosen && zoneName !== "" && query.page === 1 && !cards.some((card) => card.group === 1);
+  // Results are ordered by group, so with no group-1 card on the first page there is none at all. A chosen country counts too: group 1 is
+  // every profile of that country, so none means nobody there. / Los resultados vienen ordenados por grupo: sin ninguna tarjeta del grupo 1
+  // en la primera página, no hay ninguna. Un país elegido también cuenta: el grupo 1 son todos los perfiles de ese país, así que ninguna es nadie ahí.
+  const emptyZone = locationId !== null && zoneName !== "" && query.page === 1 && !cards.some((card) => card.group === 1);
   return (
     <section aria-labelledby="results-title" className="mt-8">
       {/* One page: every group shows ITS OWN count and the total is not repeated (it was confusing: "2" above, "1" below).
