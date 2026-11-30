@@ -6,7 +6,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
 import type { Database } from "@/lib/supabase/database.types";
-import { PAGE_SIZE, type ServiceModeCode } from "@/lib/search-query";
+import { MAX_PAGE, PAGE_SIZE, type ServiceModeCode } from "@/lib/search-query";
 
 type Client = SupabaseClient<Database>;
 
@@ -165,4 +165,23 @@ export async function searchProfiles(client: Client, input: SearchInput): Promis
   const cards = rows.map((row) => toCard(row, input.therapyId)).filter((card): card is SearchCard => card !== null);
   const total = rows.length > 0 ? Number(rows[0]?.total_count ?? rows.length) : 0;
   return { cards, total };
+}
+
+// Group 1 is the chosen place and comes first, so it is complete as soon as a page shows a card of another group or runs out of cards.
+// El grupo 1 es el lugar elegido y va primero, así que está completo apenas una página muestra una tarjeta de otro grupo o se queda sin tarjetas.
+export function chosenPlaceTally(cards: readonly SearchCard[]): { count: number; done: boolean } {
+  return { count: cards.filter((card) => card.group === 1).length, done: cards.some((card) => card.group !== 1) || cards.length < PAGE_SIZE };
+}
+
+// How many therapists are in the chosen place (group 1), not counting the remote ones from elsewhere. `firstPage` = cards of page 1 if already read.
+// Cuántos terapeutas hay en el lugar elegido (grupo 1), sin contar a los de distancia de otros lados. `firstPage` = tarjetas de la página 1 si ya se leyeron.
+export async function countChosenPlace(client: Client, input: Omit<SearchInput, "page">, firstPage?: readonly SearchCard[]): Promise<number> {
+  let sum = 0;
+  for (let page = 1; page <= MAX_PAGE; page++) {
+    const cards = page === 1 && firstPage ? firstPage : (await searchProfiles(client, { ...input, page })).cards;
+    const tally = chosenPlaceTally(cards);
+    sum += tally.count;
+    if (tally.done) break;
+  }
+  return sum;
 }

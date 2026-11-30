@@ -9,7 +9,7 @@ import { Suspense } from "react";
 import { getLocationOptions, getTherapies } from "@/lib/catalog-cache";
 import { groupHeading, noLocalResultsMessage, searchGroupTitle, terapeutasCount } from "@/lib/labels";
 import { recordUnmetSearch } from "@/lib/rate-limit-server";
-import { searchProfiles, splitByGroup } from "@/lib/search";
+import { countChosenPlace, searchProfiles, splitByGroup } from "@/lib/search";
 import { PAGE_SIZE, buildSearchHref, locationIdOf, parseSearchQuery } from "@/lib/search-query";
 import { HealthNotice } from "@/components/health-notice";
 import { SiteHeader } from "@/components/site-header";
@@ -136,6 +136,17 @@ async function Results({ query, therapyId, locationId, therapyName, zoneName }: 
   // Results are ordered by group, so with no group-1 card on the first page there is none at all. A chosen country counts too: group 1 is
   // every profile of that country, so none means nobody there. / Los resultados vienen ordenados por grupo: sin ninguna tarjeta del grupo 1
   // en la primera página, no hay ninguna. Un país elegido también cuenta: el grupo 1 son todos los perfiles de ese país, así que ninguna es nadie ahí.
+  // With several pages the grand total also counts the remote therapists from elsewhere, so with a place chosen the title counts only that place.
+  // Con varias páginas el total general cuenta también a quienes atienden a distancia desde otros lados, así que con un lugar elegido el título cuenta solo ese lugar.
+  const placeCount = !singlePage && locationId !== null ? await countChosenPlace(client, { therapyId, locationId, serviceMode: query.serviceMode }, query.page === 1 ? cards : undefined) : null;
+  const headingText =
+    singlePage || placeCount === 0
+      ? "Resultados de la búsqueda"
+      : placeCount === null
+        ? terapeutasCount(total)
+        : zoneName === ""
+          ? terapeutasCount(placeCount)
+          : `${terapeutasCount(placeCount)} en ${zoneName}`;
   const emptyZone = locationId !== null && zoneName !== "" && query.page === 1 && !cards.some((card) => card.group === 1);
   return (
     <section aria-labelledby="results-title" className="mt-8">
@@ -143,8 +154,8 @@ async function Results({ query, therapyId, locationId, therapyName, zoneName }: 
           Several pages: a group may continue on the next page, so the heading shows the grand total instead.
           Una página: cada grupo muestra SU cantidad y no se repite el total (confundía: "2" arriba, "1" abajo).
           Varias páginas: un grupo puede seguir en la siguiente, así que el título muestra el total general. */}
-      <h2 id="results-title" className={singlePage ? "sr-only" : "font-display text-2xl font-semibold text-tinta"}>
-        {singlePage ? "Resultados de la búsqueda" : terapeutasCount(total)}
+      <h2 id="results-title" className={singlePage || placeCount === 0 ? "sr-only" : "font-display text-2xl font-semibold text-tinta"}>
+        {headingText}
       </h2>
       {emptyZone && (
         <p role="status" className="mt-4 rounded-lg border border-aviso-borde bg-aviso-fondo p-3 text-aviso-texto">

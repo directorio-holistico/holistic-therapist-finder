@@ -4,7 +4,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { formatDate, formatMoney } from "../src/lib/format";
 import { joinWithY, labelRateAudience, labelServiceMode } from "../src/lib/labels";
-import { orderTherapies, orderTherapyItems, parseRatesFrom, searchProfiles, splitByGroup, toCard, type SearchCard } from "../src/lib/search";
+import { chosenPlaceTally, orderTherapies, orderTherapyItems, parseRatesFrom, searchProfiles, splitByGroup, toCard, type SearchCard } from "../src/lib/search";
 import { MAX_PAGE, PAGE_SIZE, buildSearchHref, hrefFromFormValues, locationIdOf, parseSearchQuery } from "../src/lib/search-query";
 
 describe("parseSearchQuery", () => {
@@ -223,5 +223,20 @@ describe("hrefFromFormValues (the form updates the search by itself)", () => {
 
   it("ignores unknown fields and non-text values", () => {
     expect(hrefFromFormValues([["therapy", "5"], ["hack", "1"], ["country", new Blob(["x"])]], "therapy")).toBe("/buscar?therapy=5");
+  });
+});
+
+describe("chosenPlaceTally", () => {
+  const make = (id: string, group: number): SearchCard => toCard({ profile_id: id, display_name: id, result_group: group }) as SearchCard;
+  it("counts only group 1 and is done when another group shows up", () => {
+    expect(chosenPlaceTally([make("a", 1), make("b", 1), make("c", 3)])).toEqual({ count: 2, done: true });
+  });
+  it("is done when the page runs out of cards", () => {
+    expect(chosenPlaceTally([make("a", 1)])).toEqual({ count: 1, done: true });
+    expect(chosenPlaceTally([])).toEqual({ count: 0, done: true });
+  });
+  it("is not done when a full page is all group 1 (group 1 may continue)", () => {
+    const full = Array.from({ length: PAGE_SIZE }, (_, i) => make(`p${i}`, 1));
+    expect(chosenPlaceTally(full)).toEqual({ count: PAGE_SIZE, done: false });
   });
 });
