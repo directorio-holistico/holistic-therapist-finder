@@ -1,7 +1,7 @@
 "use client";
 
 import { useActionState, useState } from "react";
-import { THERAPY_CODE_PATTERN, THERAPY_LIMITS, proposeTherapyCode } from "@/lib/admin/therapy-admin";
+import { THERAPY_CODE_PATTERN, THERAPY_LIMITS } from "@/lib/admin/therapy-admin";
 import { addTherapy, dismissSuggestion, setTherapyActive, type ActionState } from "./actions";
 
 const INITIAL: ActionState = { status: "idle", message: "" };
@@ -14,9 +14,9 @@ const SECONDARY = "inline-flex min-h-11 items-center justify-center rounded-full
 export function AddTherapyForm({ defaultName }: { defaultName: string }) {
   const [state, action, pending] = useActionState(addTherapy, INITIAL);
   const [name, setName] = useState(defaultName);
-  const [code, setCode] = useState(proposeTherapyCode(defaultName));
-  // The code follows the name until the administrator edits it by hand. / El código sigue al nombre hasta que el admin lo edita a mano.
-  const [codeEdited, setCodeEdited] = useState(false);
+  // The code is never proposed from the name: names are Spanish and every code is English, so the administrator writes it.
+  // El código nunca se propone desde el nombre: los nombres están en español y todos los códigos en inglés, así que lo escribe el admin.
+  const [code, setCode] = useState("");
   const ready = name.trim().length > 0 && THERAPY_CODE_PATTERN.test(code.trim());
 
   return (
@@ -24,10 +24,7 @@ export function AddTherapyForm({ defaultName }: { defaultName: string }) {
       <div className="grid gap-1">
         <label htmlFor="therapy-name" className={LABEL}>Nombre</label>
         <input id="therapy-name" name="name" type="text" required maxLength={THERAPY_LIMITS.name} autoComplete="off" value={name}
-          onChange={(event) => {
-            setName(event.target.value);
-            if (!codeEdited) setCode(proposeTherapyCode(event.target.value));
-          }}
+          onChange={(event) => setName(event.target.value)}
           aria-describedby="therapy-name-help" className={FIELD} />
         <p id="therapy-name-help" className={HELP}>Solo el nombre, sin descripción. Es lo que ven los pacientes y los terapeutas.</p>
       </div>
@@ -39,9 +36,9 @@ export function AddTherapyForm({ defaultName }: { defaultName: string }) {
       <div className="grid gap-1">
         <label htmlFor="therapy-code" className={LABEL}>Código interno</label>
         <input id="therapy-code" name="code" type="text" required maxLength={THERAPY_LIMITS.code} autoComplete="off" spellCheck={false} value={code}
-          onChange={(event) => { setCode(event.target.value); setCodeEdited(true); }}
+          onChange={(event) => setCode(event.target.value)}
           aria-describedby="therapy-code-help" className={FIELD} />
-        <p id="therapy-code-help" className={HELP}>Se propone solo a partir del nombre. No se puede cambiar después: minúsculas sin tildes, números y «_».</p>
+        <p id="therapy-code-help" className={HELP}>Escribilo en inglés, como los demás (reiki, qigong, acupuncture_tcm, bach_flowers). No se puede cambiar después: minúsculas sin tildes, números y «_».</p>
       </div>
       <label className="flex items-start gap-3 text-tinta">
         <input type="checkbox" name="active" defaultChecked className="mt-1 h-5 w-5 accent-acento" />

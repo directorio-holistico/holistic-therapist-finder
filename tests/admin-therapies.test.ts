@@ -1,7 +1,7 @@
 // What the admin screen that adds, hides and shows therapies accepts and explains. / Lo que acepta y explica la pantalla de admin de terapias.
 import { describe, expect, it } from "vitest";
 import {
-  THERAPY_CODE_PATTERN, canDismissSuggestion, explainDismissError, explainTherapyError, parseNameParam, proposeTherapyCode, readAddTherapyForm, revisionStatusLabel, splitSuggestedTherapies,
+  canDismissSuggestion, explainDismissError, explainTherapyError, parseNameParam, readAddTherapyForm, revisionStatusLabel, splitSuggestedTherapies,
 } from "../src/lib/admin/therapy-admin";
 
 function form(fields: Record<string, string>): FormData {
@@ -9,28 +9,6 @@ function form(fields: Record<string, string>): FormData {
   for (const [key, value] of Object.entries(fields)) data.set(key, value);
   return data;
 }
-
-describe("proposeTherapyCode", () => {
-  it("makes a lowercase code without accents or symbols", () => {
-    expect(proposeTherapyCode("Coaching transpersonal")).toBe("coaching_transpersonal");
-    expect(proposeTherapyCode("Psicoanálisis y psicoterapia")).toBe("psicoanalisis_y_psicoterapia");
-    expect(proposeTherapyCode("  LNT® - La Nueva Terapia ")).toBe("lnt_la_nueva_terapia");
-  });
-  it("never starts with a digit and never ends with an underscore", () => {
-    expect(proposeTherapyCode("5 Ritmos")).toBe("t_5_ritmos");
-    expect(proposeTherapyCode("Yoga!!!")).toBe("yoga");
-  });
-  it("returns an empty text when there is nothing usable, and respects the length limit", () => {
-    expect(proposeTherapyCode("")).toBe("");
-    expect(proposeTherapyCode("***")).toBe("");
-    expect(proposeTherapyCode("a".repeat(100)).length).toBe(60);
-  });
-  it("always gives a code the database accepts (when long enough)", () => {
-    for (const name of ["Reiki", "Terapia de vidas pasadas", "Ñandú y más", "7 chakras"]) {
-      expect(THERAPY_CODE_PATTERN.test(proposeTherapyCode(name))).toBe(true);
-    }
-  });
-});
 
 describe("readAddTherapyForm", () => {
   it("accepts a complete form and cleans the spaces", () => {

@@ -15,19 +15,6 @@ export const SUGGESTIONS_SHOWN = 50;
 
 const collapse = (value: string): string => value.replace(/\s+/g, " ").trim();
 
-// "Coaching transpersonal" -> "coaching_transpersonal". Accents and symbols are dropped; a code never starts with a digit.
-// "Coaching transpersonal" -> "coaching_transpersonal". Se sacan tildes y símbolos; un código nunca empieza con un dígito.
-export function proposeTherapyCode(name: string): string {
-  const base = name
-    .normalize("NFD")
-    .replace(/\p{M}/gu, "")
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "_")
-    .replace(/^_+|_+$/g, "");
-  const startsWithLetter = base === "" || /^[a-z]/.test(base) ? base : `t_${base}`;
-  return startsWithLetter.slice(0, THERAPY_LIMITS.code).replace(/_+$/, "");
-}
-
 const addSchema = z.object({
   name: z.string().transform(collapse).pipe(
     z.string().min(1, "Escribí el nombre de la terapia.").max(THERAPY_LIMITS.name, `El nombre admite hasta ${THERAPY_LIMITS.name} caracteres.`),
