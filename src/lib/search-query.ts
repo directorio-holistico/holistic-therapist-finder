@@ -16,6 +16,9 @@ export type SearchQuery = {
   cityId: number | null;
   serviceMode: ServiceModeCode | null;
   page: number;
+  // "list" = compact rows; absent = cards (the default). Not a filter: it never changes who is found.
+  // "list" = filas compactas; ausente = tarjetas (lo normal). No es un filtro: nunca cambia a quién se encuentra.
+  view?: "list";
 };
 
 type RawParams = Record<string, string | string[] | undefined>;
@@ -58,6 +61,7 @@ export function parseSearchQuery(raw: RawParams): SearchQuery {
     cityId: optionalId(raw.city),
     serviceMode: modeOf(raw.mode),
     page: page.success ? page.data : 1,
+    ...(first(raw.vista)?.trim() === "lista" ? { view: "list" as const } : {}),
   };
 }
 
@@ -66,16 +70,34 @@ export function locationIdOf(query: SearchQuery): number | null {
   return query.cityId ?? query.regionId ?? query.countryId;
 }
 
-export function buildSearchHref(query: SearchQuery, page: number): string {
+// The filters of a search as address parameters (no page, no view). / Los filtros de una búsqueda como parámetros de la dirección (sin página ni vista).
+function filterParams(query: SearchQuery): URLSearchParams {
   const params = new URLSearchParams();
   if (query.therapyId !== null) params.set("therapy", String(query.therapyId));
   if (query.countryId !== null) params.set("country", String(query.countryId));
   if (query.regionId !== null) params.set("region", String(query.regionId));
   if (query.cityId !== null) params.set("city", String(query.cityId));
   if (query.serviceMode !== null) params.set("mode", query.serviceMode);
-  if (page > 1) params.set("page", String(page));
+  return params;
+}
+
+function hrefOf(params: URLSearchParams): string {
   const text = params.toString();
   return text ? `/buscar?${text}` : "/buscar";
+}
+
+export function buildSearchHref(query: SearchQuery, page: number): string {
+  const params = filterParams(query);
+  if (query.view === "list") params.set("vista", "lista");
+  if (page > 1) params.set("page", String(page));
+  return hrefOf(params);
+}
+
+// The same search shown as a list (true) or as cards (false). / La misma búsqueda vista como lista (true) o como tarjetas (false).
+export function withView(query: SearchQuery, list: boolean): SearchQuery {
+  const { view, ...rest } = query;
+  void view;
+  return list ? { ...rest, view: "list" } : rest;
 }
 
 // Address for the form values when a filter changes (the form updates the search by itself). Empty values are dropped, the page
@@ -83,7 +105,7 @@ export function buildSearchHref(query: SearchQuery, page: number): string {
 // Dirección a partir de los valores del formulario cuando cambia un filtro (el formulario actualiza la búsqueda solo). Se descartan
 // los vacíos, la página vuelve a 1 y cambiar un nivel del lugar borra los niveles de abajo (otro país tiene otras regiones, etc.).
 export function hrefFromFormValues(entries: Iterable<[string, unknown]>, changedField: string): string {
-  const allowed = new Set(["therapy", "country", "region", "city", "mode"]);
+  const allowed = new Set(["therapy", "country", "region", "city", "mode", "vista"]);
   const params = new URLSearchParams();
   // Two checkboxes send "mode" twice: both (or none) means no filter, one means that mode. / Dos casillas envían "mode" dos veces: las dos (o ninguna) = sin filtro, una = ese modo.
   const modes = new Set<ServiceModeCode>();
@@ -97,6 +119,8 @@ export function hrefFromFormValues(entries: Iterable<[string, unknown]>, changed
   }
   const onlyMode = modes.size === 1 ? [...modes][0] : undefined;
   if (onlyMode) params.set("mode", onlyMode);
+  // The view travels with the form so a filter change keeps it; anything but "lista" is dropped. / La vista viaja con el formulario para que cambiar un filtro la conserve; todo lo que no sea "lista" se descarta.
+  if (params.get("vista") !== "lista") params.delete("vista");
   if (changedField === "country") {
     params.delete("region");
     params.delete("city");
@@ -108,7 +132,7 @@ export function hrefFromFormValues(entries: Iterable<[string, unknown]>, changed
 
 // The filters of a search as one text, without the page: two searches with the same text show the same form. / Los filtros de una búsqueda como un solo texto, sin la página: dos búsquedas con el mismo texto muestran el mismo formulario.
 export function filtersKeyOf(query: SearchQuery): string {
-  return buildSearchHref(query, 1);
+  return hrefOf(filterParams(query));
 }
 
 // Same text for an address built by the form (what it is about to push). / El mismo texto para una dirección armada por el formulario (lo que está por empujar).

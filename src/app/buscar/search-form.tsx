@@ -93,6 +93,8 @@ export function SearchForm({ therapies, countries, regions, cities, query }: Pro
 
   return (
     <form key={seen.rebuilds} ref={formRef} action="/buscar" method="get" autoComplete="off" className="grid grid-cols-1 gap-x-3 gap-y-4 rounded-2xl border border-linea bg-superficie p-5 shadow-sm sm:grid-cols-[repeat(auto-fit,minmax(14rem,1fr))]" onChange={onChange} aria-busy={pending}>
+      {/* The view is not a filter, but it has to survive a filter change. / La vista no es un filtro, pero tiene que sobrevivir a un cambio de filtro. */}
+      {query.view === "list" && <input type="hidden" name="vista" value="lista" />}
       <div>
         <label htmlFor="therapy" className={labelClass}>Terapia</label>
         <SearchableSelect id="therapy" name="therapy" options={therapies} emptyLabel="Todas las terapias" listLabel="Terapias"
