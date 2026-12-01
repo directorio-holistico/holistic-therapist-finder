@@ -14,6 +14,8 @@ import { PAGE_SIZE, buildSearchHref, locationIdOf, parseSearchQuery } from "@/li
 import { HealthNotice } from "@/components/health-notice";
 import { SiteHeader } from "@/components/site-header";
 import { createAnonClient } from "@/lib/supabase/anon-client";
+import { emptySearchActions } from "./empty-actions";
+import { EmptyState } from "./empty-state";
 import { ProfileCard } from "./profile-card";
 import { SearchForm } from "./search-form";
 
@@ -102,22 +104,18 @@ async function Results({ query, therapyId, locationId, therapyName, zoneName }: 
       if (therapyId !== null && locationId !== null) {
         await recordUnmetSearch({ therapyId, locationId, serviceMode: query.serviceMode });
         return (
-          <section aria-labelledby="results-title" className="mt-8">
-            <h2 id="results-title" className="font-display text-2xl font-semibold text-tinta">Sin resultados</h2>
-            <p className="mt-2 text-tinta">
+          <EmptyState title="Sin resultados" actions={emptySearchActions(query)}>
+            <p>
               Todavía no hay terapeutas de {therapyName} para esa zona. Anotamos tu búsqueda, sin datos personales, para saber
-              dónde hace falta. Podés probar con todo el país, con atención a distancia o con «Todos» en terapia o país.
+              dónde hace falta.
             </p>
-          </section>
+          </EmptyState>
         );
       }
       return (
-        <section aria-labelledby="results-title" className="mt-8">
-          <h2 id="results-title" className="font-display text-2xl font-semibold text-tinta">Sin resultados</h2>
-          <p className="mt-2 text-tinta">
-            Todavía no hay terapeutas con esos filtros. Probá con otra terapia, otro país o sin elegir el modo de atención.
-          </p>
-        </section>
+        <EmptyState title="Sin resultados" actions={emptySearchActions(query)}>
+          <p>Todavía no hay terapeutas con esos filtros.</p>
+        </EmptyState>
       );
     }
     return (
