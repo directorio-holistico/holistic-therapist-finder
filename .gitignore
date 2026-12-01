@@ -152,3 +152,11 @@ vite.config.ts.timestamp-*
 next-env.d.ts
 *.tsbuildinfo
 .vercel
+
+# AI assistant and MCP configuration (may hold API keys): never commit it.
+# Configuración de asistentes de IA y de MCP (puede tener claves de API): nunca se sube.
+.mcp.json
+.cursor/
+.claude/
+.windsurf/
+.vscode/mcp.json
