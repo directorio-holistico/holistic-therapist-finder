@@ -105,3 +105,14 @@ export function hrefFromFormValues(entries: Iterable<[string, unknown]>, changed
   const text = params.toString();
   return text ? `/buscar?${text}` : "/buscar";
 }
+
+// The filters of a search as one text, without the page: two searches with the same text show the same form. / Los filtros de una búsqueda como un solo texto, sin la página: dos búsquedas con el mismo texto muestran el mismo formulario.
+export function filtersKeyOf(query: SearchQuery): string {
+  return buildSearchHref(query, 1);
+}
+
+// Same text for an address built by the form (what it is about to push). / El mismo texto para una dirección armada por el formulario (lo que está por empujar).
+export function filtersKeyOfHref(href: string): string {
+  const params = new URL(href, "http://localhost").searchParams;
+  return filtersKeyOf(parseSearchQuery(Object.fromEntries(params.entries())));
+}

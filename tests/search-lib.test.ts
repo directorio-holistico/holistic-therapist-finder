@@ -5,7 +5,7 @@ import { describe, expect, it, vi } from "vitest";
 import { formatDate, formatMoney } from "../src/lib/format";
 import { joinWithY, labelRateAudience, labelServiceMode } from "../src/lib/labels";
 import { chosenPlaceTally, orderTherapies, orderTherapyItems, parseRatesFrom, searchProfiles, splitByGroup, toCard, type SearchCard } from "../src/lib/search";
-import { MAX_PAGE, PAGE_SIZE, buildSearchHref, hrefFromFormValues, locationIdOf, parseSearchQuery } from "../src/lib/search-query";
+import { MAX_PAGE, PAGE_SIZE, buildSearchHref, filtersKeyOf, filtersKeyOfHref, hrefFromFormValues, locationIdOf, parseSearchQuery } from "../src/lib/search-query";
 
 describe("parseSearchQuery", () => {
   it("reads valid values", () => {
@@ -238,5 +238,19 @@ describe("chosenPlaceTally", () => {
   it("is not done when a full page is all group 1 (group 1 may continue)", () => {
     const full = Array.from({ length: PAGE_SIZE }, (_, i) => make(`p${i}`, 1));
     expect(chosenPlaceTally(full)).toEqual({ count: PAGE_SIZE, done: false });
+  });
+});
+
+describe("filtersKeyOf / filtersKeyOfHref", () => {
+  it("ignores the page, so changing page never rebuilds the form", () => {
+    expect(filtersKeyOf(parseSearchQuery({ country: "3", page: "2" }))).toBe(filtersKeyOf(parseSearchQuery({ country: "3" })));
+  });
+  it("tells an empty search from a filtered one (the header link goes to /buscar)", () => {
+    expect(filtersKeyOf(parseSearchQuery({}))).not.toBe(filtersKeyOf(parseSearchQuery({ country: "3" })));
+  });
+  it("gives the same text for the address the form pushes and for the query the page then reads", () => {
+    const href = hrefFromFormValues([["therapy", "5"], ["country", "3"], ["region", "7"], ["mode", "remote"]], "country");
+    expect(filtersKeyOfHref(href)).toBe(filtersKeyOf(parseSearchQuery({ therapy: "5", country: "3", mode: "remote" })));
+    expect(filtersKeyOfHref("/buscar")).toBe(filtersKeyOf(parseSearchQuery({})));
   });
 });

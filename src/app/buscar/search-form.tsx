@@ -8,11 +8,11 @@
 // opciones con el teclado no dispare una búsqueda por cada una). El botón es solo para quien no tiene JavaScript.
 
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useTransition, type FormEvent, type MouseEvent } from "react";
+import { useEffect, useRef, useState, useTransition, type FormEvent, type MouseEvent } from "react";
 import { ModeBadge } from "@/components/mode-icon";
 import { SearchableSelect } from "@/components/searchable-select";
 import type { CatalogOption } from "@/lib/catalogs";
-import { hrefFromFormValues, type SearchQuery } from "@/lib/search-query";
+import { filtersKeyOf, filtersKeyOfHref, hrefFromFormValues, type SearchQuery } from "@/lib/search-query";
 
 const fieldClass =
   "min-h-11 w-full appearance-none rounded-xl border border-campo bg-superficie py-2 pl-3 pr-9 text-base text-tinta focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-acento";
@@ -39,6 +39,20 @@ export function SearchForm({ therapies, countries, regions, cities, query }: Pro
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const formRef = useRef<HTMLFormElement>(null);
 
+  // The selects keep their own value (they are not controlled), so when the filters change from outside (the "Buscar" link of the
+  // header or of the home page, back and forward, a shared link) the form is rebuilt from the address: otherwise it keeps showing the
+  // old filters while the results are for the new ones. A change that this form pushed itself does not rebuild it (that would lose the focus).
+  // Los selects guardan su propio valor (no son controlados), así que cuando los filtros cambian desde afuera (el enlace "Buscar" del
+  // encabezado o del inicio, atrás y adelante, un enlace compartido) el formulario se rearma desde la dirección: si no, sigue mostrando
+  // los filtros viejos mientras los resultados son de los nuevos. Un cambio que empujó este mismo formulario no lo rearma (se perdería el foco).
+  const filtersKey = filtersKeyOf(query);
+  const [seen, setSeen] = useState({ key: filtersKey, rebuilds: 0 });
+  const [ownKey, setOwnKey] = useState<string | null>(null);
+  if (seen.key !== filtersKey) {
+    setSeen({ key: filtersKey, rebuilds: ownKey === filtersKey ? seen.rebuilds : seen.rebuilds + 1 });
+    setOwnKey(null);
+  }
+
   useEffect(() => () => {
     if (timer.current) clearTimeout(timer.current);
   }, []);
@@ -61,6 +75,7 @@ export function SearchForm({ therapies, countries, regions, cities, query }: Pro
     timer.current = setTimeout(() => {
       timer.current = null;
       const href = hrefFromFormValues(new FormData(form).entries(), changed);
+      setOwnKey(filtersKeyOfHref(href));
       startTransition(() => router.push(href, { scroll: false }));
     }, PAUSE_MS);
   }
@@ -77,7 +92,7 @@ export function SearchForm({ therapies, countries, regions, cities, query }: Pro
   }
 
   return (
-    <form ref={formRef} action="/buscar" method="get" autoComplete="off" className="grid grid-cols-1 gap-x-3 gap-y-4 rounded-2xl border border-linea bg-superficie p-5 shadow-sm sm:grid-cols-[repeat(auto-fit,minmax(14rem,1fr))]" onChange={onChange} aria-busy={pending}>
+    <form key={seen.rebuilds} ref={formRef} action="/buscar" method="get" autoComplete="off" className="grid grid-cols-1 gap-x-3 gap-y-4 rounded-2xl border border-linea bg-superficie p-5 shadow-sm sm:grid-cols-[repeat(auto-fit,minmax(14rem,1fr))]" onChange={onChange} aria-busy={pending}>
       <div>
         <label htmlFor="therapy" className={labelClass}>Terapia</label>
         <SearchableSelect id="therapy" name="therapy" options={therapies} emptyLabel="Todas las terapias" listLabel="Terapias"
