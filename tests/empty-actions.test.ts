@@ -29,4 +29,9 @@ describe("emptySearchActions", () => {
   it("offers other therapies when only a therapy is chosen", () => {
     expect(emptySearchActions({ ...base, therapyId: 5 })).toEqual([{ label: "Ver otras terapias", href: "/buscar" }]);
   });
+
+  it("keeps the list view in the addresses it offers", () => {
+    const actions = emptySearchActions({ ...base, therapyId: 5, countryId: 1, view: "list" });
+    expect(actions[0]).toEqual({ label: "Ver todos los países", href: "/buscar?therapy=5&vista=lista" });
+  });
 });

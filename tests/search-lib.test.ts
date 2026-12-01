@@ -5,7 +5,7 @@ import { describe, expect, it, vi } from "vitest";
 import { formatDate, formatMoney } from "../src/lib/format";
 import { joinWithY, labelRateAudience, labelServiceMode } from "../src/lib/labels";
 import { chosenPlaceTally, orderTherapies, orderTherapyItems, parseRatesFrom, searchProfiles, splitByGroup, toCard, type SearchCard } from "../src/lib/search";
-import { MAX_PAGE, PAGE_SIZE, buildSearchHref, filtersKeyOf, filtersKeyOfHref, hrefFromFormValues, locationIdOf, parseSearchQuery } from "../src/lib/search-query";
+import { MAX_PAGE, PAGE_SIZE, buildSearchHref, filtersKeyOf, filtersKeyOfHref, hrefFromFormValues, locationIdOf, parseSearchQuery, withView } from "../src/lib/search-query";
 
 describe("parseSearchQuery", () => {
   it("reads valid values", () => {
@@ -252,5 +252,40 @@ describe("filtersKeyOf / filtersKeyOfHref", () => {
     const href = hrefFromFormValues([["therapy", "5"], ["country", "3"], ["region", "7"], ["mode", "remote"]], "country");
     expect(filtersKeyOfHref(href)).toBe(filtersKeyOf(parseSearchQuery({ therapy: "5", country: "3", mode: "remote" })));
     expect(filtersKeyOfHref("/buscar")).toBe(filtersKeyOf(parseSearchQuery({})));
+  });
+});
+
+describe("the list view", () => {
+  it("is read from vista=lista and ignored for anything else", () => {
+    expect(parseSearchQuery({ vista: "lista" }).view).toBe("list");
+    expect(parseSearchQuery({ vista: " lista " }).view).toBe("list");
+    expect(parseSearchQuery({ vista: "tarjetas" }).view).toBeUndefined();
+    expect(parseSearchQuery({ vista: ["lista", "x"] }).view).toBe("list");
+    expect(parseSearchQuery({}).view).toBeUndefined();
+  });
+
+  it("travels in every address built from the query, before the page", () => {
+    const query = { ...parseSearchQuery({ therapy: "5", country: "1", vista: "lista" }) };
+    expect(buildSearchHref(query, 1)).toBe("/buscar?therapy=5&country=1&vista=lista");
+    expect(buildSearchHref(query, 3)).toBe("/buscar?therapy=5&country=1&vista=lista&page=3");
+    expect(buildSearchHref(parseSearchQuery({ therapy: "5" }), 2)).toBe("/buscar?therapy=5&page=2");
+  });
+
+  it("is switched by withView without touching the filters", () => {
+    const query = parseSearchQuery({ therapy: "5", country: "1", mode: "remote", page: "4" });
+    expect(buildSearchHref(withView(query, true), 1)).toBe("/buscar?therapy=5&country=1&mode=remote&vista=lista");
+    expect(buildSearchHref(withView(withView(query, true), false), 1)).toBe("/buscar?therapy=5&country=1&mode=remote");
+  });
+
+  it("is kept by the form when a filter changes, and only when it is exactly lista", () => {
+    const entries: [string, unknown][] = [["therapy", "5"], ["country", "1"], ["vista", "lista"]];
+    expect(hrefFromFormValues(entries, "therapy")).toBe("/buscar?therapy=5&country=1&vista=lista");
+    expect(hrefFromFormValues([["country", "1"], ["vista", "otra"]], "country")).toBe("/buscar?country=1");
+    expect(hrefFromFormValues([["country", "1"], ["vista", ""]], "country")).toBe("/buscar?country=1");
+  });
+
+  it("does not count as a filter, so switching the view never rebuilds the form", () => {
+    expect(filtersKeyOf(parseSearchQuery({ therapy: "5", vista: "lista" }))).toBe(filtersKeyOf(parseSearchQuery({ therapy: "5" })));
+    expect(filtersKeyOfHref("/buscar?therapy=5&vista=lista")).toBe(filtersKeyOfHref("/buscar?therapy=5"));
   });
 });

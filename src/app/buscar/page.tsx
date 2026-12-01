@@ -17,7 +17,9 @@ import { createAnonClient } from "@/lib/supabase/anon-client";
 import { emptySearchActions } from "./empty-actions";
 import { EmptyState } from "./empty-state";
 import { ProfileCard } from "./profile-card";
+import { ProfileRow } from "./profile-row";
 import { SearchForm } from "./search-form";
+import { ViewToggle } from "./view-toggle";
 
 export const metadata: Metadata = {
   title: "Buscar terapeutas",
@@ -152,9 +154,12 @@ async function Results({ query, therapyId, locationId, therapyName, zoneName }: 
           Several pages: a group may continue on the next page, so the heading shows the grand total instead.
           Una página: cada grupo muestra SU cantidad y no se repite el total (confundía: "2" arriba, "1" abajo).
           Varias páginas: un grupo puede seguir en la siguiente, así que el título muestra el total general. */}
-      <h2 id="results-title" className={singlePage || placeCount === 0 ? "sr-only" : "font-display text-2xl font-semibold text-tinta"}>
-        {headingText}
-      </h2>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h2 id="results-title" className={singlePage || placeCount === 0 ? "sr-only" : "font-display text-2xl font-semibold text-tinta"}>
+          {headingText}
+        </h2>
+        <ViewToggle query={query} />
+      </div>
       {emptyZone && (
         <p role="status" className="mt-4 rounded-lg border border-aviso-borde bg-aviso-fondo p-3 text-aviso-texto">
           {noLocalResultsMessage(zoneName, therapyName)}
@@ -165,11 +170,21 @@ async function Results({ query, therapyId, locationId, therapyName, zoneName }: 
           <h3 className="mb-3 text-base font-semibold text-tinta">
             {singlePage ? groupHeading(searchGroupTitle(group.group, zoneChosen), group.cards.length) : searchGroupTitle(group.group, zoneChosen)}
           </h3>
-          <div className="grid gap-4 sm:grid-cols-2">
-            {group.cards.map((card) => (
-              <ProfileCard key={card.profileId} card={card} />
-            ))}
-          </div>
+          {query.view === "list" ? (
+            <ul className="grid gap-3">
+              {group.cards.map((card) => (
+                <li key={card.profileId}>
+                  <ProfileRow card={card} />
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <div className="grid gap-4 sm:grid-cols-2">
+              {group.cards.map((card) => (
+                <ProfileCard key={card.profileId} card={card} />
+              ))}
+            </div>
+          )}
         </div>
       ))}
       {lastPage > 1 && (
