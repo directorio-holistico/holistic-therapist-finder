@@ -94,6 +94,16 @@ function CheckGroup({ legend, name, options, selected, label }: {
   );
 }
 
+// The currency code drawn inside the rate box, so it is clear which currency the number is in. Decorative: the label already says it.
+// El código de la moneda dibujado dentro de la caja de la tarifa, para que quede claro en qué moneda está el número. Decorativo: la etiqueta ya lo dice.
+function CurrencyBadge({ code }: { code: string | null }) {
+  return (
+    <span aria-hidden="true" className="pointer-events-none absolute inset-y-0 left-3 flex items-center text-sm font-semibold text-apagado">
+      {code ?? "—"}
+    </span>
+  );
+}
+
 export function ProfileForm({ defaults, catalogs, countries, regions, cities, initialCountryId, initialRegionId, missingCity, lastRejection, livePhotoUrl, pendingPhotoUrl, photoLost, hasDraft }: Props) {
   const [state, action, pending] = useActionState(saveGuarded, INITIAL);
   const [, startTransition] = useTransition();
@@ -113,6 +123,10 @@ export function ProfileForm({ defaults, catalogs, countries, regions, cities, in
   const [suggestOpen, setSuggestOpen] = useState(defaults.suggestedTherapy !== "");
   const [discardError, setDiscardError] = useState("");
   const [cityMissing, setCityMissing] = useState<boolean>(missingCity !== null);
+  // The chosen currencies are kept here so each therapy box can show them next to its rate (people mixed them up).
+  // Las monedas elegidas se guardan acá para que cada caja de terapia las muestre junto a su tarifa (se confundían).
+  const [currencyIds, setCurrencyIds] = useState<{ own: string; other: string }>({ own: String(defaults.currencyOwn ?? ""), other: String(defaults.currencyOther ?? "") });
+  const currencyCode = (id: string) => catalogs.currencies.find((currency) => String(currency.id) === id)?.code ?? null;
   const regionOptions = regions.filter((region) => region.parentId === countryId);
   const cityOptions = cities.filter((city) => city.parentId === regionId);
   // A region with no cities loaded: there is nothing to pick, so the person writes hers (no empty list, no error, no checkbox).
@@ -294,10 +308,10 @@ export function ProfileForm({ defaults, catalogs, countries, regions, cities, in
           )}
         </div>
         <div className="grid gap-4 sm:grid-cols-2">
-          {([["currencyOwn", "own_country", defaults.currencyOwn], ["currencyOther", "other_countries", defaults.currencyOther]] as const).map(([name, audience, current]) => (
+          {([["currencyOwn", "own_country", "own"], ["currencyOther", "other_countries", "other"]] as const).map(([name, audience, key]) => (
             <div key={name} className="grid gap-1">
               <label htmlFor={name} className={LABEL}>Moneda de la tarifa: {labelRateAudience(audience).toLowerCase()}</label>
-              <select id={name} name={name} defaultValue={current ?? ""} aria-invalid={invalid(name)} className={FIELD}>
+              <select id={name} name={name} value={currencyIds[key]} onChange={(event) => setCurrencyIds((previous) => ({ ...previous, [key]: event.target.value }))} aria-invalid={invalid(name)} className={FIELD}>
                 <option value="">Sin tarifa</option>
                 {catalogs.currencies.map((currency) => <option key={currency.id} value={currency.id}>{currency.code}</option>)}
               </select>
@@ -325,14 +339,22 @@ export function ProfileForm({ defaults, catalogs, countries, regions, cities, in
             </div>
             <div className="grid gap-3 sm:grid-cols-2">
               <div className="grid gap-1">
-                <label htmlFor={`rateOwn_${index}`} className={LABEL}>Tarifa para pacientes locales (opcional)</label>
-                <input id={`rateOwn_${index}`} name={`rateOwn_${index}`} type="text" inputMode="decimal" maxLength={16} autoComplete={NO_AUTOFILL} defaultValue={slot.rateOwn}
-                  aria-invalid={invalid(`rateOwn_${index}`)} className={FIELD} />
+                <label htmlFor={`rateOwn_${index}`} className={LABEL}>Tarifa para pacientes locales{currencyCode(currencyIds.own) ? `, en ${currencyCode(currencyIds.own)}` : ""} (opcional)</label>
+                <div className="relative">
+                  <CurrencyBadge code={currencyCode(currencyIds.own)} />
+                  <input id={`rateOwn_${index}`} name={`rateOwn_${index}`} type="text" inputMode="decimal" maxLength={16} autoComplete={NO_AUTOFILL} defaultValue={slot.rateOwn}
+                    aria-describedby={currencyCode(currencyIds.own) ? undefined : `rateOwn_${index}-help`} aria-invalid={invalid(`rateOwn_${index}`)} className={`${FIELD} pl-16`} />
+                </div>
+                {!currencyCode(currencyIds.own) && <p id={`rateOwn_${index}-help`} className={HELP}>Primero elegí la moneda, arriba.</p>}
               </div>
               <div className="grid gap-1">
-                <label htmlFor={`rateOther_${index}`} className={LABEL}>Tarifa para pacientes del exterior (opcional)</label>
-                <input id={`rateOther_${index}`} name={`rateOther_${index}`} type="text" inputMode="decimal" maxLength={16} autoComplete={NO_AUTOFILL} defaultValue={slot.rateOther}
-                  aria-invalid={invalid(`rateOther_${index}`)} className={FIELD} />
+                <label htmlFor={`rateOther_${index}`} className={LABEL}>Tarifa para pacientes del exterior{currencyCode(currencyIds.other) ? `, en ${currencyCode(currencyIds.other)}` : ""} (opcional)</label>
+                <div className="relative">
+                  <CurrencyBadge code={currencyCode(currencyIds.other)} />
+                  <input id={`rateOther_${index}`} name={`rateOther_${index}`} type="text" inputMode="decimal" maxLength={16} autoComplete={NO_AUTOFILL} defaultValue={slot.rateOther}
+                    aria-describedby={currencyCode(currencyIds.other) ? undefined : `rateOther_${index}-help`} aria-invalid={invalid(`rateOther_${index}`)} className={`${FIELD} pl-16`} />
+                </div>
+                {!currencyCode(currencyIds.other) && <p id={`rateOther_${index}-help`} className={HELP}>Primero elegí la moneda, arriba.</p>}
               </div>
             </div>
           </fieldset>
