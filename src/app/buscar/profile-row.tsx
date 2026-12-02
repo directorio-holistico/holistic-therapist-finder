@@ -26,7 +26,12 @@ export function ProfileRow({ card }: { card: SearchCard }) {
           <p className="mt-1 line-clamp-2 text-sm text-tinta">
             <span className="sr-only">Terapias: </span>
             {shown.join(" · ")}
-            {hidden > 0 && <span className="text-apagado"> · y {hidden} más</span>}
+            {hidden > 0 && (
+              <>
+                {" "}
+                <span className="whitespace-nowrap text-apagado">· y {hidden} más</span>
+              </>
+            )}
           </p>
         )}
       </div>
