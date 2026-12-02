@@ -1,4 +1,4 @@
-// One result as a compact row: photo, name, therapies and country flag. The whole row is the link (the name carries it), so it is a big tap target.
+// One result as a compact row: photo, name, therapies (one line of text) and country flag. The whole row is the link (the name carries it), so it is a big tap target.
 // Un resultado como fila compacta: foto, nombre, terapias y bandera del país. Toda la fila es el enlace (lo lleva el nombre): un blanco grande para tocar.
 
 import Link from "next/link";
@@ -20,15 +20,14 @@ export function ProfileRow({ card }: { card: SearchCard }) {
             {card.displayName}
           </Link>
         </h3>
+        {/* One line of text (two at most, then an ellipsis) instead of one pill per therapy: pills stack one per line on a phone and make the row very tall.
+            Una línea de texto (dos como máximo, después puntos suspensivos) en vez de una cápsula por terapia: en el celular las cápsulas se apilan una por renglón y la fila queda altísima. */}
         {shown.length > 0 && (
-          <ul className="mt-1 flex flex-wrap items-center gap-1.5" aria-label="Terapias">
-            {shown.map((therapy, index) => (
-              <li key={`${therapy}-${index}`} className="max-w-full truncate rounded-full bg-fondo px-2.5 py-0.5 text-sm text-tinta ring-1 ring-linea">
-                {therapy}
-              </li>
-            ))}
-            {hidden > 0 && <li className="text-sm text-apagado">y {hidden} más</li>}
-          </ul>
+          <p className="mt-1 line-clamp-2 text-sm text-tinta">
+            <span className="sr-only">Terapias: </span>
+            {shown.join(" · ")}
+            {hidden > 0 && <span className="text-apagado"> · y {hidden} más</span>}
+          </p>
         )}
       </div>
       <CountryFlag iso={card.countryIso} name={card.countryName} inline />

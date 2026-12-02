@@ -171,7 +171,7 @@ async function Results({ query, therapyId, locationId, therapyName, zoneName }: 
             {singlePage ? groupHeading(searchGroupTitle(group.group, zoneChosen), group.cards.length) : searchGroupTitle(group.group, zoneChosen)}
           </h3>
           {query.view === "list" ? (
-            <ul className="grid gap-3">
+            <ul className="grid gap-3 md:grid-cols-2">
               {group.cards.map((card) => (
                 <li key={card.profileId}>
                   <ProfileRow card={card} />
