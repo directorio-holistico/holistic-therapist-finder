@@ -11,6 +11,7 @@ import { HealthNotice } from "@/components/health-notice";
 import { SiteHeader } from "@/components/site-header";
 import { loadPublicProfile } from "@/lib/profile-detail";
 import { createAnonClient } from "@/lib/supabase/anon-client";
+import { ProfileSkeleton } from "./profile-skeleton";
 import { ProfileView } from "./profile-view";
 
 export const metadata: Metadata = { title: "Perfil del terapeuta" };
@@ -32,7 +33,7 @@ export default function ProfilePage({ params }: PageProps) {
         <p className="mb-4">
           <Link className="text-sm text-apagado underline hover:text-tinta" href="/buscar">← Volver a la búsqueda</Link>
         </p>
-        <Suspense fallback={<p className="text-apagado">Cargando el perfil…</p>}>
+        <Suspense fallback={<ProfileSkeleton />}>
           <ProfileContent params={params} />
         </Suspense>
         <HealthNotice className="mt-10" />

@@ -19,6 +19,7 @@ import { EmptyState } from "./empty-state";
 import { ProfileCard } from "./profile-card";
 import { ProfileRow } from "./profile-row";
 import { SearchForm } from "./search-form";
+import { SearchSkeleton } from "./search-skeleton";
 import { ViewToggle } from "./view-toggle";
 
 export const metadata: Metadata = {
@@ -34,7 +35,7 @@ export default function SearchPage({ searchParams }: { searchParams: RawParams }
     <SiteHeader />
     <main className="mx-auto w-full max-w-4xl px-4 py-8">
       <h1 className="font-display text-4xl font-semibold text-tinta">Buscar terapeutas</h1>
-      <Suspense fallback={<p className="mt-4 text-apagado">Cargando la búsqueda…</p>}>
+      <Suspense fallback={<SearchSkeleton />}>
         <SearchContent searchParams={searchParams} />
       </Suspense>
       <HealthNotice className="mt-10" />
