@@ -84,6 +84,17 @@ export function elapsedLabel(days: number | null): string {
   return days === 1 ? "hace 1 día" : `hace ${days} días`;
 }
 
+// Splits a list in two by whether the therapist's profile is already published. A published profile keeps showing its old version while the new
+// one is rejected; the others are not in the search at all. The order inside each group is kept (oldest first).
+// Divide una lista en dos según si el perfil del terapeuta ya está publicado. Un perfil publicado sigue mostrando su versión anterior mientras la nueva
+// está rechazada; los demás no están en la búsqueda. Se conserva el orden dentro de cada grupo (el más antiguo primero).
+export function splitByPublication(items: readonly FollowUpItem[]): { published: FollowUpItem[]; unpublished: FollowUpItem[] } {
+  return {
+    published: items.filter((item) => item.profileStatus === "published"),
+    unpublished: items.filter((item) => item.profileStatus !== "published"),
+  };
+}
+
 const clean = (value: string, max: number): string => value.replace(/[\p{Cc}\p{Cf}]/gu, "").trim().slice(0, max);
 
 export function displayNameOf(payload: unknown): string | null {

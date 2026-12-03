@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { chunksOf, daysSince, displayNameOf, elapsedLabel, phoneOf, pickFollowUps, toFollowUpItem, type RevisionStub } from "@/lib/admin/followup-view";
+import { chunksOf, daysSince, displayNameOf, elapsedLabel, phoneOf, pickFollowUps, splitByPublication, toFollowUpItem, type FollowUpItem, type RevisionStub } from "@/lib/admin/followup-view";
 
 const IDS = { rejected: 3, draft: 1 };
 const TYPES = new Map([[1, "phone"], [2, "email"]]);
@@ -113,5 +113,18 @@ describe("displayNameOf and chunksOf", () => {
   it("splits a list into groups of a given size", () => {
     expect(chunksOf([1, 2, 3, 4, 5], 2)).toEqual([[1, 2], [3, 4], [5]]);
     expect(chunksOf([], 3)).toEqual([]);
+  });
+});
+
+describe("splitByPublication", () => {
+  const item = (id: string, profileStatus: string | null): FollowUpItem =>
+    ({ revisionId: id, profileId: id, kind: "rejected", name: id, date: "2026-11-20T16:00:00Z", days: 1, reason: null, profileStatus, phone: null, email: null });
+  it("puts published profiles in one group and every other status in the other, keeping the order", () => {
+    const result = splitByPublication([item("a", "unpublished"), item("b", "published"), item("c", "suspended"), item("d", null), item("e", "published")]);
+    expect(result.published.map((i) => i.revisionId)).toEqual(["b", "e"]);
+    expect(result.unpublished.map((i) => i.revisionId)).toEqual(["a", "c", "d"]);
+  });
+  it("returns two empty groups for an empty list", () => {
+    expect(splitByPublication([])).toEqual({ published: [], unpublished: [] });
   });
 });
