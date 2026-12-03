@@ -13,6 +13,7 @@ import { createServerSupabase } from "@/lib/supabase/server-client";
 import { AcceptanceBanner } from "./acceptance-banner";
 import { ApprovalNote } from "./approval-note";
 import { DiscardDraftButton } from "./discard-draft-button";
+import { buttonClass } from "@/components/button-styles";
 
 export const metadata: Metadata = { title: "Mi perfil", robots: { index: false } };
 
@@ -32,8 +33,8 @@ const BADGE = "inline-block rounded-full border px-3 py-0.5 text-sm font-semibol
 const CARD = "mt-6 rounded-xl border border-linea bg-superficie p-5";
 const TITLE = "font-display text-xl font-semibold text-tinta";
 const FOCUS = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-acento";
-const PRIMARY = `inline-flex min-h-11 items-center rounded-full bg-boton px-5 font-medium text-boton-texto ${FOCUS}`;
-const SECONDARY = `inline-flex min-h-11 items-center rounded-full border border-tinta px-5 font-medium text-tinta hover:bg-fondo ${FOCUS}`;
+const PRIMARY = buttonClass("primary");
+const SECONDARY = buttonClass("secondary");
 const TEXT_LINK = `text-acento underline underline-offset-4 ${FOCUS}`;
 const STATUS_STYLES: Record<string, string> = {
   unpublished: "border-aviso-borde bg-aviso-fondo text-aviso-texto",

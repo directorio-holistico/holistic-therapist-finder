@@ -12,6 +12,7 @@ import { runGuarded, STALE_MESSAGE } from "@/lib/stale-action";
 import { discardDraft } from "../discard-draft-action";
 import { saveProfile, type EditState } from "./actions";
 import { PhotoField } from "./photo-field";
+import { buttonClass } from "@/components/button-styles";
 
 const INITIAL: EditState = { status: "idle", message: "", fields: [], flagged: [] };
 // Shown when this page was opened before a deploy and the server no longer knows its action (the form stays as the person left it).
@@ -29,8 +30,8 @@ const HELP = "text-sm text-apagado";
 // Looks shared by the sections and buttons of this form (same shapes as the site header and the search). / Looks compartidos por las secciones y botones de este formulario (mismas formas que el encabezado y el buscador).
 const SECTION = "grid gap-4 border-t border-linea pt-6";
 const SECTION_TITLE = "font-display text-xl font-semibold text-tinta";
-const PRIMARY = "inline-flex min-h-11 items-center justify-center rounded-full bg-boton px-5 font-medium text-boton-texto focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-acento disabled:opacity-60";
-const SECONDARY = "inline-flex min-h-11 items-center justify-center rounded-full border border-tinta px-5 font-medium text-tinta hover:bg-superficie focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-acento disabled:opacity-60";
+const PRIMARY = buttonClass("primary");
+const SECONDARY = buttonClass("secondary");
 
 type Props = {
   defaults: FormDefaults;

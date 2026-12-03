@@ -2,9 +2,10 @@
 
 import { useActionState } from "react";
 import { deleteApprovalNote, type ApprovalNoteState } from "./approval-note-action";
+import { buttonClass } from "@/components/button-styles";
 
 const INITIAL: ApprovalNoteState = { status: "idle", message: "" };
-const SECONDARY = "inline-flex min-h-11 items-center rounded-full border border-tinta px-5 font-medium text-tinta hover:bg-fondo focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-acento";
+const SECONDARY = buttonClass("secondary");
 
 export function ApprovalNote({ revisionId, text }: { revisionId: string; text: string }) {
   const [state, action, pending] = useActionState(deleteApprovalNote, INITIAL);

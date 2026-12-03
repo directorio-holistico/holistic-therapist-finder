@@ -2,10 +2,11 @@
 
 import { useActionState } from "react";
 import { sendLoginLink, sendPasswordReset, signInWithPassword, type LoginState } from "./actions";
+import { buttonClass } from "@/components/button-styles";
 
 const INITIAL: LoginState = { status: "idle", message: "" };
 const FIELD = "min-h-11 w-full rounded-xl border border-campo bg-superficie p-3 text-base text-tinta focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-acento";
-const BUTTON = "inline-flex min-h-11 items-center justify-center rounded-full bg-boton px-5 font-medium text-boton-texto focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-acento disabled:opacity-60";
+const BUTTON = buttonClass("primary");
 
 function Message({ state }: { state: LoginState }) {
   return (

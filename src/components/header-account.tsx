@@ -11,9 +11,9 @@ import { cookies } from "next/headers";
 import Link from "next/link";
 import { signOut } from "@/app/mi-perfil/actions";
 import { hasSessionCookie } from "@/lib/auth/session-cookie";
+import { buttonClass } from "@/components/button-styles";
 
-const BUTTON =
-  "inline-flex min-h-11 items-center whitespace-nowrap rounded-full border border-tinta px-4 font-medium text-tinta hover:bg-superficie focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-acento";
+const BUTTON = buttonClass("secondary", { compact: true, extra: "whitespace-nowrap" });
 
 // What a visitor without a session sees. Also the Suspense fallback, so the static page already carries it.
 // Lo que ve un visitante sin sesión. También es el respaldo de Suspense, así la página estática ya lo trae.

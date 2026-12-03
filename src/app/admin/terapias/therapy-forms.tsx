@@ -3,13 +3,14 @@
 import { useActionState, useState } from "react";
 import { THERAPY_CODE_PATTERN, THERAPY_LIMITS } from "@/lib/admin/therapy-admin";
 import { addTherapy, dismissSuggestion, setTherapyActive, type ActionState } from "./actions";
+import { buttonClass } from "@/components/button-styles";
 
 const INITIAL: ActionState = { status: "idle", message: "" };
 const FIELD = "min-h-11 w-full rounded-xl border border-campo bg-superficie p-3 text-base text-tinta focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-acento";
 const LABEL = "font-medium text-tinta";
 const HELP = "text-sm text-apagado";
-const PRIMARY = "inline-flex min-h-11 items-center justify-center rounded-full bg-boton px-5 font-medium text-boton-texto focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-acento disabled:opacity-50";
-const SECONDARY = "inline-flex min-h-11 items-center justify-center rounded-full border border-tinta px-4 text-sm font-medium text-tinta hover:bg-superficie focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-acento disabled:opacity-50";
+const PRIMARY = buttonClass("primary");
+const SECONDARY = buttonClass("secondary", { compact: true, extra: "text-sm" });
 
 export function AddTherapyForm({ defaultName }: { defaultName: string }) {
   const [state, action, pending] = useActionState(addTherapy, INITIAL);

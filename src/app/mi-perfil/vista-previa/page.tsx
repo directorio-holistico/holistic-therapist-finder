@@ -21,12 +21,13 @@ import { pendingPhotoUrl } from "@/lib/photo-storage";
 import { buildPreview, type PreviewPhoto, type PreviewSource } from "@/lib/profile-preview";
 import { loadProfilePreview } from "@/lib/profile-preview-load";
 import { createServerSupabase } from "@/lib/supabase/server-client";
+import { buttonClass } from "@/components/button-styles";
 
 export const metadata: Metadata = { title: "Vista previa de mi perfil", robots: { index: false, follow: false } };
 
 const FOCUS = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-acento";
 const TEXT_LINK = `text-acento underline underline-offset-4 ${FOCUS}`;
-const PRIMARY = `inline-flex min-h-11 items-center rounded-full bg-boton px-5 font-medium text-boton-texto ${FOCUS}`;
+const PRIMARY = buttonClass("primary");
 
 // Says in words which saved version is on screen. / Dice con palabras qué versión guardada se ve.
 function sourceText(source: PreviewSource, profileStatus: string): string {
