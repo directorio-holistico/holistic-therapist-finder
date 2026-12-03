@@ -4,7 +4,7 @@
 import { Suspense } from "react";
 import { requireAdmin } from "@/lib/admin/guard";
 import { loadFollowUpItems, loadFollowUpStubs } from "@/lib/admin/followup";
-import { elapsedLabel, type FollowUpItem } from "@/lib/admin/followup-view";
+import { elapsedLabel, splitByPublication, type FollowUpItem } from "@/lib/admin/followup-view";
 import { formatDate } from "@/lib/format";
 
 const PROFILE_STATUS: Record<string, string> = {
@@ -74,12 +74,13 @@ function Card({ item }: { item: FollowUpItem }) {
   );
 }
 
-function Section({ title, empty, items }: { title: string; empty: string; items: FollowUpItem[] }) {
+function Section({ title, hint, empty, items }: { title: string; hint?: string; empty: string; items: FollowUpItem[] }) {
   return (
     <section className="mt-6">
       <h2 className="font-display text-2xl font-semibold text-tinta">
         {title} <span className="text-apagado">({items.length})</span>
       </h2>
+      {hint && <p className="mt-1 text-sm text-apagado">{hint}</p>}
       {items.length === 0 ? (
         <p className="mt-2 text-apagado">{empty}</p>
       ) : (
@@ -97,6 +98,7 @@ async function Lists() {
   const { supabase } = await requireAdmin();
   const stubs = await loadFollowUpStubs(supabase);
   const { rejected, drafts } = await loadFollowUpItems(supabase, stubs);
+  const { published, unpublished } = splitByPublication(rejected);
   return (
     <>
       {!stubs.complete && (
@@ -104,7 +106,18 @@ async function Lists() {
           Se leyeron solo las últimas 10.000 revisiones: la lista puede estar incompleta.
         </p>
       )}
-      <Section title="Rechazados sin respuesta" empty="No hay rechazos esperando una respuesta." items={rejected} />
+      <Section
+        title="Rechazados sin perfil publicado"
+        hint="No aparecen en la búsqueda hasta que corrijan y los apruebes."
+        empty="No hay rechazos de este tipo esperando una respuesta."
+        items={unpublished}
+      />
+      <Section
+        title="Rechazados con perfil publicado"
+        hint="Lo rechazado es un cambio: se sigue viendo la versión anterior."
+        empty="No hay rechazos de este tipo esperando una respuesta."
+        items={published}
+      />
       <Section title="Borradores sin enviar" empty="No hay borradores sin enviar." items={drafts} />
     </>
   );
@@ -115,7 +128,7 @@ export default function FollowUpPage() {
     <main>
       <h1 className="mt-6 font-display text-3xl font-semibold text-tinta">Seguimiento de terapeutas</h1>
       <p className="mt-2 text-apagado">
-        Rechazados: la última revisión del perfil fue rechazada y no hay otra posterior. Borradores: la última revisión nunca se envió. Se ordenan del más antiguo al más nuevo. Tocá un nombre para ver el detalle.
+        Rechazados: la última revisión del perfil fue rechazada y no hay otra posterior; se separan según tengan o no un perfil ya publicado. Borradores: la última revisión nunca se envió. Se ordenan del más antiguo al más nuevo. Tocá un nombre para ver el detalle.
       </p>
       <Suspense fallback={<p className="mt-4 text-apagado">Cargando…</p>}>
         <Lists />
