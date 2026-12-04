@@ -112,6 +112,25 @@ export function ProfileView({ profile, preview }: { profile: ProfileDetail; prev
           {profile.isPinned && <p className="mt-0.5 text-xs font-medium text-acento">Fundador del sitio</p>}
           {profile.headline && <p className="mt-2 text-tinta">{profile.headline}</p>}
           {profile.place && <p className="mt-1 text-sm text-apagado">{profile.place}</p>}
+          {/* Public links sit in the card: they need no "Ver contacto" check. / Los enlaces públicos van en la tarjeta: no necesitan la comprobación de "Ver contacto". */}
+          {profile.links.length > 0 && (
+            <ul aria-label="Redes y sitio web" className="mt-4 flex list-none flex-wrap justify-center gap-3 p-0 sm:justify-start">
+              {profile.links.map((link) => (
+                <li key={link.kind}>
+                  <a
+                    href={link.href}
+                    target="_blank"
+                    rel="noopener noreferrer nofollow"
+                    title={`${LINK_LABELS[link.kind]}: ${link.text}`}
+                    className={`inline-flex size-11 items-center justify-center rounded-full border border-linea bg-superficie text-tinta shadow-sm motion-safe:transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-acento ${SOCIAL_HOVER[link.kind]}`}
+                  >
+                    <SocialIcon kind={link.kind} />
+                    <span className="sr-only">{LINK_LABELS[link.kind]}: {link.text}</span>
+                  </a>
+                </li>
+              ))}
+            </ul>
+          )}
           <div className="mt-4">
             {preview ? (
               <div>
@@ -159,28 +178,6 @@ export function ProfileView({ profile, preview }: { profile: ProfileDetail; prev
           <ul className="mt-3 list-none rounded-2xl border border-linea bg-superficie p-5 text-tinta shadow-sm">
             {profile.languages.length > 0 && <li>Idiomas: {profile.languages.map(labelLanguage).join(", ")}</li>}
             {profile.practiceStartYear !== null && <li>Terapeuta desde {profile.practiceStartYear}</li>}
-          </ul>
-        </section>
-      )}
-
-      {profile.links.length > 0 && (
-        <section aria-labelledby="links-title" className="mt-8">
-          <h2 id="links-title" className={h2}>Redes y sitio web</h2>
-          <ul className="mt-3 flex list-none flex-wrap gap-3 p-0">
-            {profile.links.map((link) => (
-              <li key={link.kind}>
-                <a
-                  href={link.href}
-                  target="_blank"
-                  rel="noopener noreferrer nofollow"
-                  title={`${LINK_LABELS[link.kind]}: ${link.text}`}
-                  className={`inline-flex size-11 items-center justify-center rounded-full border border-linea bg-superficie text-tinta shadow-sm motion-safe:transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-acento ${SOCIAL_HOVER[link.kind]}`}
-                >
-                  <SocialIcon kind={link.kind} />
-                  <span className="sr-only">{LINK_LABELS[link.kind]}: {link.text}</span>
-                </a>
-              </li>
-            ))}
           </ul>
         </section>
       )}
