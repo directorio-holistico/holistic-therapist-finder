@@ -246,11 +246,13 @@ export function buildProfileFormSchema(maxYear: number, currencyMinorUnits: Read
       suggestedTherapy: optionalText(LIMITS.suggestedTherapy, "Terapia que falta")
         .refine((value) => value === null || !containsContactData(value), `Terapia que falta: no admite ${NO_CONTACT_IN_TEXT}.`),
       languages: idList("Elegí al menos un idioma de atención."),
+      // The phone is optional now: the profile needs AT LEAST ONE contact of any kind (checked below, and by the database).
+      // El teléfono ahora es opcional: el perfil necesita AL MENOS UN contacto de cualquier tipo (se controla abajo y en la base).
       phone: z
         .string()
         .transform(oneLine)
-        .pipe(z.string().min(1, "El teléfono es obligatorio."))
-        .refine(phoneIsValid, "Teléfono inválido: usá solo números, espacios, paréntesis, guiones y un + al inicio (6 a 15 dígitos)."),
+        .transform(emptyToNull)
+        .refine((value) => value === null || phoneIsValid(value), "Teléfono inválido: usá solo números, espacios, paréntesis, guiones y un + al inicio (6 a 15 dígitos)."),
       phoneWhatsapp: z.boolean(),
       email: z
         .string()
@@ -296,8 +298,14 @@ export function buildProfileFormSchema(maxYear: number, currencyMinorUnits: Read
     .superRefine((value, ctx) => {
       // WhatsApp link needs the number in international format; we never guess the country code for the therapist.
       // El enlace de WhatsApp necesita el número en formato internacional; nunca le adivinamos el código de país a la persona.
-      if (value.phoneWhatsapp && phoneIsValid(value.phone) && whatsappHref(value.phone) === null) {
+      if (value.phoneWhatsapp && value.phone === null) {
+        ctx.addIssue({ code: "custom", message: "Para WhatsApp escribí tu teléfono, o destildá «Atiendo WhatsApp».", path: ["phone"] });
+      } else if (value.phoneWhatsapp && value.phone !== null && phoneIsValid(value.phone) && whatsappHref(value.phone) === null) {
         ctx.addIssue({ code: "custom", message: "Para WhatsApp escribí el número con + y el código de país (por ejemplo +54 9 298 4000000), o destildá «Atiendo WhatsApp».", path: ["phone"] });
+      }
+      // at least one way to be contacted (the account e-mail is not a public contact) / al menos una forma de contacto (el mail de la cuenta no es un contacto público)
+      if ([value.phone, value.email, value.website, value.instagram, value.facebook, value.tiktok, value.youtube].every((contact) => contact === null)) {
+        ctx.addIssue({ code: "custom", message: "Poné al menos una forma de contacto: teléfono, mail, web o una red social.", path: ["contact"] });
       }
       // therapies and rates / terapias y tarifas
       const slots = value.therapies.map((slot, index) => readTherapySlot(slot, index));
@@ -449,9 +457,8 @@ const unique = (ids: number[]) => [...new Set(ids)].sort((a, b) => a - b);
 // El payload de la revisión (claves que conocen submit_revision / apply_revision_payload). Si la ciudad no está en la lista,
 // location_id va en null y la ciudad viaja en location_requests (el administrador la carga antes de aprobar).
 export function buildPayload(values: ProfileFormValues, contactTypes: ContactTypeIds, audiences: AudienceIds): ProfilePayload {
-  const contacts: ProfilePayload["contacts"] = [
-    { contact_type_id: contactTypes.phone, value: values.phone, accepts_whatsapp: values.phoneWhatsapp },
-  ];
+  const contacts: ProfilePayload["contacts"] = [];
+  if (values.phone !== null) contacts.push({ contact_type_id: contactTypes.phone, value: values.phone, accepts_whatsapp: values.phoneWhatsapp });
   if (values.email !== null) contacts.push({ contact_type_id: contactTypes.email, value: values.email, accepts_whatsapp: false });
   if (values.website !== null) contacts.push({ contact_type_id: contactTypes.website, value: values.website, accepts_whatsapp: false });
   if (values.instagram !== null) contacts.push({ contact_type_id: contactTypes.instagram, value: values.instagram, accepts_whatsapp: false });

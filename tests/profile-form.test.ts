@@ -40,12 +40,36 @@ describe("profile form", () => {
     expect(parsed.data.cityId).toBe(7);
   });
 
-  it("requires name, phone, a city, a language, and for the therapy a mode and a format", () => {
-    for (const missing of ["displayName", "phone", "cityId", "languages", "serviceModes_0", "sessionFormats_0", "therapyId_0"]) {
+  it("requires name, a city, a language, and for the therapy a mode and a format", () => {
+    for (const missing of ["displayName", "cityId", "languages", "serviceModes_0", "sessionFormats_0", "therapyId_0"]) {
       const fields: Record<string, string | string[]> = { ...VALID };
       delete fields[missing];
       expect(readProfileForm(form(fields), YEAR).success, missing).toBe(false);
     }
+  });
+
+  it("needs at least one contact of any kind, not necessarily the phone / necesita al menos un contacto de cualquier tipo, no necesariamente el teléfono", () => {
+    const none: Record<string, string | string[]> = { ...VALID };
+    delete none.phone;
+    const empty = readProfileForm(form(none), YEAR);
+    expect(empty.success).toBe(false);
+    if (!empty.success) expect(empty.error.issues.some((issue) => issue.path[0] === "contact")).toBe(true);
+    const alternatives: Record<string, string>[] = [{ instagram: "ana.terapias" }, { email: "ana@mail.com" }, { website: "https://ana.example.com" }, { facebook: "ana.terapias" }];
+    for (const only of alternatives) {
+      expect(readProfileForm(form({ ...none, ...only }), YEAR).success, Object.keys(only)[0]).toBe(true);
+    }
+  });
+
+  it("does not accept WhatsApp ticked without a phone / no acepta WhatsApp tildado sin teléfono", () => {
+    const parsed = readProfileForm(form({ ...VALID, phone: "", instagram: "ana.terapias", phoneWhatsapp: "on" }), YEAR);
+    expect(parsed.success).toBe(false);
+  });
+
+  it("sends no phone contact when there is none / no manda contacto de teléfono si no hay", () => {
+    const parsed = readProfileForm(form({ ...VALID, phone: "", instagram: "ana.terapias" }), YEAR);
+    if (!parsed.success) throw new Error("must parse");
+    const payload = buildPayload(parsed.data, TYPES, AUD);
+    expect(payload.contacts.map((contact) => contact.contact_type_id)).toEqual([TYPES.instagram]);
   });
 
   it("asks for international format only when WhatsApp is ticked / pide formato internacional solo si se tilda WhatsApp", () => {

@@ -465,10 +465,10 @@ export function ProfileForm({ defaults, catalogs, countries, regions, cities, in
       </Accordion>
 
       <Accordion {...sectionProps("contacto")} title="Cómo te contactan" required>
-        <p className={HELP}>Tu teléfono y tu mail solo se muestran cuando alguien aprieta &quot;Ver contacto&quot;. La web y tus redes son públicas.</p>
+        <p className={HELP}><strong>Alcanza con una forma de contacto</strong>: teléfono, mail, web o una red social. Tu teléfono y tu mail solo se muestran cuando alguien aprieta &quot;Ver contacto&quot;. La web y tus redes son públicas.</p>
         <div className="grid gap-1">
-          <label htmlFor="phone" className={LABEL}>Teléfono</label>
-          <input id="phone" name="phone" type="tel" inputMode="tel" autoComplete="tel" required maxLength={40}
+          <label htmlFor="phone" className={LABEL}>Teléfono (opcional)</label>
+          <input id="phone" name="phone" type="tel" inputMode="tel" autoComplete="tel" maxLength={40}
             defaultValue={defaults.phone} aria-invalid={invalid("phone")} className={FIELD} />
         </div>
         <label className="flex items-center gap-3 text-tinta">
