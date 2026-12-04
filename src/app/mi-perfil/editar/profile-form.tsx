@@ -8,7 +8,7 @@ import type { ChildOption, CatalogOption, FormCatalogs } from "@/lib/catalogs";
 import { labelLanguage, labelRateAudience, labelServiceMode, labelSessionFormat } from "@/lib/labels";
 import { PHOTO_UNCONFIRMED_MESSAGE } from "@/lib/photo-rules";
 import { countText, LIMITS, type FormDefaults } from "@/lib/profile-form";
-import { missingForSubmit } from "@/lib/profile-missing";
+import { missingBySection, REQUIRED_SECTIONS, sectionOfField, type MissingBySection, type SectionId } from "@/lib/profile-missing";
 import { runGuarded, STALE_MESSAGE } from "@/lib/stale-action";
 import { discardDraft } from "../discard-draft-action";
 import { saveProfile, type EditState } from "./actions";
@@ -29,7 +29,6 @@ const LABEL = "font-medium text-tinta";
 const NO_AUTOFILL = "nope";
 const HELP = "text-sm text-apagado";
 // Looks shared by the sections and buttons of this form (same shapes as the site header and the search). / Looks compartidos por las secciones y botones de este formulario (mismas formas que el encabezado y el buscador).
-const SECTION = "grid gap-4 border-t border-linea pt-6";
 const SECTION_TITLE = "font-display text-xl font-semibold text-tinta";
 const PRIMARY = buttonClass("primary");
 const SECONDARY = buttonClass("secondary");
@@ -106,6 +105,37 @@ function CurrencyBadge({ code }: { code: string | null }) {
   );
 }
 
+// One block of the form: a closed-by-default <details> whose header says if it is required and whether it is complete. The inputs stay in the
+// page when it is closed, so everything is still sent. / Un bloque del formulario: un <details> cerrado por defecto cuyo encabezado dice si es
+// obligatorio y si está completo. Los campos siguen en la página aunque esté cerrado, así que todo se sigue enviando.
+type SectionStatus = "complete" | "missing" | "review" | null;
+function Accordion({ id, title, required, status, issues, open, onToggle, children }: {
+  id: SectionId; title: string; required: boolean; status: SectionStatus; issues: string[]; open: boolean; onToggle: (open: boolean) => void; children: React.ReactNode;
+}) {
+  return (
+    <details id={`sec-${id}`} open={open} onToggle={(event) => onToggle(event.currentTarget.open)} className="group rounded-xl border border-linea bg-superficie">
+      <summary className="flex min-h-14 cursor-pointer flex-wrap items-center gap-x-3 gap-y-1 px-4 py-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-acento">
+        <span className="font-display text-xl font-semibold text-tinta">{title}</span>
+        <span className="text-sm text-apagado">{required ? "Obligatorio" : "Opcional"}</span>
+        <span className="ml-auto flex items-center gap-2">
+          {status === "complete" && <span className="text-sm font-medium text-tinta"><span aria-hidden="true">✓ </span>Completo</span>}
+          {status === "missing" && <span className="rounded-full border border-aviso-borde bg-aviso-fondo px-2 py-0.5 text-sm font-medium text-aviso-texto">Falta completar</span>}
+          {status === "review" && <span className="rounded-full border border-aviso-borde bg-aviso-fondo px-2 py-0.5 text-sm font-medium text-aviso-texto">Revisalo</span>}
+          <span aria-hidden="true" className="text-apagado transition-transform motion-reduce:transition-none group-open:rotate-180">▾</span>
+        </span>
+      </summary>
+      <div className="grid gap-4 border-t border-linea p-4">
+        {issues.length > 0 && (
+          <ul className="list-disc pl-5 text-sm font-medium text-aviso-texto">
+            {issues.map((message) => <li key={message}>{message}</li>)}
+          </ul>
+        )}
+        {children}
+      </div>
+    </details>
+  );
+}
+
 export function ProfileForm({ defaults, catalogs, countries, regions, cities, initialCountryId, initialRegionId, missingCity, lastRejection, livePhotoUrl, pendingPhotoUrl, photoLost, hasDraft }: Props) {
   const [state, action, pending] = useActionState(saveGuarded, INITIAL);
   const [, startTransition] = useTransition();
@@ -126,17 +156,16 @@ export function ProfileForm({ defaults, catalogs, countries, regions, cities, in
   const [discardError, setDiscardError] = useState("");
   // What still blocks sending, recomputed from the real form on every change (null until the first reading in the browser).
   // Qué falta para poder enviar, recalculado desde el formulario real en cada cambio (null hasta la primera lectura en el navegador).
-  const [missing, setMissing] = useState<string[] | null>(null);
+  const [missing, setMissing] = useState<MissingBySection | null>(null);
   const checkMissing = useCallback((form: HTMLFormElement) => {
     const minorUnits = new Map(catalogs.currencies.map((currency) => [currency.id, currency.minorUnits]));
-    setMissing(missingForSubmit(new FormData(form), new Date().getFullYear(), minorUnits));
+    setMissing(missingBySection(new FormData(form), new Date().getFullYear(), minorUnits));
   }, [catalogs.currencies]);
   const formRef = useCallback((form: HTMLFormElement | null) => { if (form) checkMissing(form); }, [checkMissing]);
-  // The optional block ("Para destacar") starts open only when it already has something or something went wrong in it.
-  // El bloque opcional ("Para destacar") arranca abierto solo si ya tiene algo o si algo falló ahí.
-  const [extraOpen, setExtraOpen] = useState<boolean>(
-    defaults.headline !== "" || defaults.about !== "" || defaults.practiceStartYear !== "" || defaults.photoNew !== "" || defaults.photoRemove || pendingPhotoUrl !== null || livePhotoUrl !== null || photoLost,
-  );
+  // Every block starts closed; one opens by itself when the server reports an error inside it.
+  // Todos los bloques arrancan cerrados; uno se abre solo cuando el servidor informa un error adentro.
+  const [openSections, setOpenSections] = useState<Record<SectionId, boolean>>({ datos: false, lugar: false, terapias: false, idiomas: false, contacto: false, destacar: false });
+  const setSectionOpen = (id: SectionId, open: boolean) => setOpenSections((previous) => ({ ...previous, [id]: open }));
   const [cityMissing, setCityMissing] = useState<boolean>(missingCity !== null);
   // The chosen currencies are kept here so each therapy box can show them next to its rate (people mixed them up).
   // Las monedas elegidas se guardan acá para que cada caja de terapia las muestre junto a su tarifa (se confundían).
@@ -149,7 +178,16 @@ export function ProfileForm({ defaults, catalogs, countries, regions, cities, in
   const noCities = regionId !== null && cityOptions.length === 0;
   const typedCity = cityMissing || noCities;
   const invalid = (field: string) => state.status === "error" && state.fields.includes(field);
-  const extraHasIssue = ["headline", "about", "practiceStartYear", "photoNew", "photoRemove", "photo"].some(invalid);
+  const sectionsWithIssue = new Set(state.status === "error" ? state.fields.map(sectionOfField) : []);
+  const isOpen = (id: SectionId) => openSections[id] || sectionsWithIssue.has(id);
+  const statusOf = (id: SectionId): SectionStatus => {
+    if (missing === null) return null;
+    const hasIssues = missing.sections[id].length > 0;
+    if (id === "destacar") return hasIssues ? "review" : null;
+    return hasIssues ? "missing" : "complete";
+  };
+  const doneCount = missing === null ? 0 : REQUIRED_SECTIONS.filter((id) => missing.sections[id].length === 0).length;
+  const sectionProps = (id: SectionId) => ({ id, status: statusOf(id), issues: missing?.sections[id] ?? [], open: isOpen(id), onToggle: (open: boolean) => setSectionOpen(id, open) });
   // The reason why nothing moved forward, shown right above the buttons (always on screen) and not only far away in its own section.
   // El motivo por el que no se avanzó, justo arriba de los botones (siempre a la vista) y no solo lejos, en su propia sección.
   const blockMessage = photoWarn && photoChoosing ? PHOTO_UNCONFIRMED_MESSAGE : state.status === "error" ? state.message : "";
@@ -205,7 +243,7 @@ export function ProfileForm({ defaults, catalogs, countries, regions, cities, in
     const submitter = (event.nativeEvent as SubmitEvent).submitter as HTMLElement | null;
     if (photoChoosing) {
       setPhotoWarn(true);
-      setExtraOpen(true);
+      setSectionOpen("destacar", true);
       window.setTimeout(() => document.getElementById("sec-foto")?.scrollIntoView({ block: "center" }), 0);
       return;
     }
@@ -228,32 +266,28 @@ export function ProfileForm({ defaults, catalogs, countries, regions, cities, in
       )}
 
       {missing !== null && (
-        missing.length === 0 ? (
-          <p className="rounded-lg border border-linea bg-superficie p-3 text-sm text-tinta">
-            Tu perfil ya tiene lo necesario para enviarlo. Lo demás es opcional.
+        <div className="rounded-lg border border-linea bg-superficie p-3 text-sm text-tinta">
+          <p className="font-medium">
+            {doneCount === REQUIRED_SECTIONS.length ? "Tu perfil ya tiene lo necesario para enviarlo." : `Completaste ${doneCount} de ${REQUIRED_SECTIONS.length} secciones obligatorias.`}
           </p>
-        ) : (
-          <div className="rounded-lg border border-aviso-borde bg-aviso-fondo p-3 text-sm text-aviso-texto">
-            <p className="font-medium">Para enviar tu perfil te falta:</p>
-            <ul className="mt-1 list-disc pl-5">
-              {missing.map((message) => <li key={message}>{message}</li>)}
+          {missing.other.length > 0 && (
+            <ul className="mt-1 list-disc pl-5 font-medium text-aviso-texto">
+              {missing.other.map((message) => <li key={message}>{message}</li>)}
             </ul>
-            <p className="mt-2">La foto, «sobre mí», las tarifas y las redes son opcionales.</p>
-          </div>
-        )
+          )}
+          <p className="mt-1 text-apagado">Tocá cada sección para abrirla. Las marcadas «Obligatorio» hacen falta para enviar; lo demás es opcional.</p>
+        </div>
       )}
 
-      <section className="grid gap-4" aria-labelledby="sec-datos">
-        <h2 id="sec-datos" className={SECTION_TITLE}>Tus datos</h2>
+      <Accordion {...sectionProps("datos")} title="Tus datos" required>
         <div className="grid gap-1">
           <label htmlFor="displayName" className={LABEL}>Nombre que se muestra</label>
           <input id="displayName" name="displayName" type="text" required maxLength={80} defaultValue={defaults.displayName}
             aria-invalid={invalid("displayName")} className={FIELD} />
         </div>
-      </section>
+      </Accordion>
 
-      <section className={SECTION} aria-labelledby="sec-lugar">
-        <h2 id="sec-lugar" className={SECTION_TITLE}>Dónde atendés</h2>
+      <Accordion {...sectionProps("lugar")} title="Dónde atendés" required>
         <div className="grid gap-1">
           <label htmlFor="countryId" className={LABEL}>País</label>
           <select id="countryId" value={countryId ?? ""} className={FIELD}
@@ -299,10 +333,9 @@ export function ProfileForm({ defaults, catalogs, countries, regions, cities, in
           <label htmlFor="zone" className={LABEL}>Zona o barrio (opcional)</label>
           <input id="zone" name="zone" type="text" maxLength={80} autoComplete={NO_AUTOFILL} defaultValue={defaults.zone} className={FIELD} />
         </div>
-      </section>
+      </Accordion>
 
-      <section className={SECTION} aria-labelledby="sec-terapias">
-        <h2 id="sec-terapias" className={SECTION_TITLE}>Tus terapias y tarifas</h2>
+      <Accordion {...sectionProps("terapias")} title="Tus terapias y tarifas" required>
         <p className={HELP}>
           Elegí hasta {defaults.therapies.length} terapias. Para cada una marcá cómo la das: al menos una modalidad (presencial o a distancia) y un formato (individual o grupal). La duración y las tarifas son opcionales. Escribí solo números, por ejemplo 15000. &quot;Locales&quot; son quienes viven en el mismo país donde atendés. No prometas curas.
         </p>
@@ -378,15 +411,13 @@ export function ProfileForm({ defaults, catalogs, countries, regions, cities, in
             </div>
           </fieldset>
         ))}
-      </section>
+      </Accordion>
 
-      <section className={SECTION} aria-labelledby="sec-atencion">
-        <h2 id="sec-atencion" className={SECTION_TITLE}>Idiomas</h2>
+      <Accordion {...sectionProps("idiomas")} title="Idiomas" required>
         <CheckGroup legend="Idiomas de atención" name="languages" options={catalogs.languages} selected={defaults.languages} label={labelLanguage} />
-      </section>
+      </Accordion>
 
-      <section className={SECTION} aria-labelledby="sec-contacto">
-        <h2 id="sec-contacto" className={SECTION_TITLE}>Cómo te contactan</h2>
+      <Accordion {...sectionProps("contacto")} title="Cómo te contactan" required>
         <p className={HELP}>Tu teléfono y tu mail solo se muestran cuando alguien aprieta &quot;Ver contacto&quot;. La web y tus redes son públicas.</p>
         <div className="grid gap-1">
           <label htmlFor="phone" className={LABEL}>Teléfono</label>
@@ -432,16 +463,13 @@ export function ProfileForm({ defaults, catalogs, countries, regions, cities, in
             defaultValue={defaults.youtube} aria-describedby="youtube-help" aria-invalid={invalid("youtube")} className={FIELD} />
           <p id="youtube-help" className={HELP}>Tu @canal o el enlace de tu canal, por ejemplo youtube.com/@anaterapias.</p>
         </div>
-      </section>
+      </Accordion>
 
-      <details open={extraOpen || extraHasIssue} onToggle={(event) => setExtraOpen(event.currentTarget.open)} className="border-t border-linea pt-6">
-        <summary className="flex min-h-11 cursor-pointer items-center font-display text-xl font-semibold text-tinta focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-acento">
-          Para destacar tu perfil (opcional)
-        </summary>
-        <p className={`${HELP} mt-1`}>
+      <Accordion {...sectionProps("destacar")} title="Para destacar tu perfil" required={false}>
+        <p className={HELP}>
           Foto, frase de presentación, «sobre mí» y año de inicio. No hacen falta para enviar. Si los dejás para después, los sumás cuando tu perfil ya esté publicado (cada cambio se revisa).
         </p>
-        <div className="mt-4 grid gap-4">
+        <div className="grid gap-4">
         <div className="grid gap-1">
           <label htmlFor="headline" className={LABEL}>Frase de presentación (opcional)</label>
           <textarea id="headline" name="headline" rows={3} maxLength={280} defaultValue={defaults.headline}
@@ -458,7 +486,7 @@ export function ProfileForm({ defaults, catalogs, countries, regions, cities, in
         </div>
           <PhotoField initialNew={defaults.photoNew} initialRemove={defaults.photoRemove} initialPreviewUrl={pendingPhotoUrl} liveUrl={livePhotoUrl} lost={photoLost} onChoosing={handlePhotoChoosing} warn={photoWarn} onEdit={() => setDirty(true)} />
         </div>
-      </details>
+      </Accordion>
 
       {/* always reachable: the buttons stay at the bottom of the screen while there is something unsent / siempre a mano: los botones quedan al pie mientras haya algo sin enviar */}
       <div className="sticky bottom-0 -mx-2 grid gap-2 border-t border-linea bg-fondo px-2 py-3">
