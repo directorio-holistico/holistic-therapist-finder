@@ -22,6 +22,11 @@ const MailIcon = () => (<LineIcon><rect x="3" y="5" width="18" height="14" rx="2
 const PhoneIcon = () => (<LineIcon><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z" /></LineIcon>);
 
 type Contact = { type: string; value: string; whatsapp: boolean };
+// Phone (with its WhatsApp button) first, mail last: most people write by WhatsApp. / Primero el teléfono (con su botón de WhatsApp), el mail al final: la mayoría escribe por WhatsApp.
+const CONTACT_ORDER: Record<string, number> = { phone: 0, email: 1 };
+function orderContacts(list: Contact[]): Contact[] {
+  return [...list].sort((a, b) => (CONTACT_ORDER[a.type] ?? 2) - (CONTACT_ORDER[b.type] ?? 2));
+}
 const GENERIC_ERROR = "No pudimos mostrar el contacto. Probá de nuevo en unos minutos.";
 
 type Props = { profileId: string; siteKey: string };
@@ -95,7 +100,7 @@ export function ContactReveal({ profileId, siteKey }: Props) {
           <p className="text-tinta">Este terapeuta no publicó teléfono ni mail. Podés usar sus redes o su sitio web.</p>
         ) : (
           <ul className="list-none space-y-2 p-0 text-tinta">
-            {contacts.map((contact) => {
+            {orderContacts(contacts).map((contact) => {
               const href = contact.type === "phone" ? phoneHref(contact.value) : contact.type === "email" ? emailHref(contact.value) : null;
               const whatsapp = contact.type === "phone" && contact.whatsapp ? whatsappHref(contact.value, WHATSAPP_GREETING) : null;
               return (
