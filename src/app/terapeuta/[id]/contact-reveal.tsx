@@ -111,11 +111,20 @@ export function ContactReveal({ profileId, siteKey }: Props) {
                       Escribir por WhatsApp
                     </a>
                   )}
-                  <span className="inline-flex items-center gap-2">
-                    {contact.type === "email" ? <MailIcon /> : <PhoneIcon />}
-                    <span className="sr-only">{labelContactType(contact.type)}: </span>
-                    {href ? <a className="underline" href={href}>{contact.value}</a> : <span>{contact.value}</span>}
-                  </span>
+                  {whatsapp ? (
+                    // The WhatsApp button already covers the number; the plain line is only for calling. / El botón de WhatsApp ya cubre el número; la línea simple es solo para llamar.
+                    <span className="text-sm text-apagado">
+                      <span className="sr-only">{labelContactType(contact.type)}: </span>
+                      <span aria-hidden="true">o llamar al </span>
+                      {href ? <a className="underline" href={href} aria-label={`Llamar al ${contact.value}`}>{contact.value}</a> : <span>{contact.value}</span>}
+                    </span>
+                  ) : (
+                    <span className="inline-flex items-center gap-2">
+                      {contact.type === "email" ? <MailIcon /> : <PhoneIcon />}
+                      <span className="sr-only">{labelContactType(contact.type)}: </span>
+                      {href ? <a className="underline" href={href}>{contact.value}</a> : <span>{contact.value}</span>}
+                    </span>
+                  )}
                 </li>
               );
             })}
