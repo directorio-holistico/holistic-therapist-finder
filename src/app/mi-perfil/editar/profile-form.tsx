@@ -109,6 +109,12 @@ function CurrencyBadge({ code }: { code: string | null }) {
 // page when it is closed, so everything is still sent. / Un bloque del formulario: un <details> cerrado por defecto cuyo encabezado dice si es
 // obligatorio y si está completo. Los campos siguen en la página aunque esté cerrado, así que todo se sigue enviando.
 type SectionStatus = "complete" | "missing" | "review" | null;
+// Colors of the state mark (green = complete, amber = missing, red = filled in wrongly). The word is always written too, so color is never the only signal.
+// Colores de la marca de estado (verde = completo, ámbar = falta, rojo = mal completado). La palabra siempre está escrita, así que el color nunca es la única señal.
+const PILL = "rounded-full border px-2 py-0.5 text-sm font-medium";
+const PILL_OK = `${PILL} border-ok-borde bg-ok-fondo text-ok-texto`;
+const PILL_MISSING = `${PILL} border-aviso-borde bg-aviso-fondo text-aviso-texto`;
+const PILL_REVIEW = `${PILL} border-peligro-borde bg-peligro-fondo text-peligro-texto`;
 function Accordion({ id, title, required, status, issues, open, onToggle, children }: {
   id: SectionId; title: string; required: boolean; status: SectionStatus; issues: string[]; open: boolean; onToggle: (open: boolean) => void; children: React.ReactNode;
 }) {
@@ -118,9 +124,9 @@ function Accordion({ id, title, required, status, issues, open, onToggle, childr
         <span className="font-display text-xl font-semibold text-tinta">{title}</span>
         <span className="text-sm text-apagado">{required ? "Obligatorio" : "Opcional"}</span>
         <span className="ml-auto flex items-center gap-2">
-          {status === "complete" && <span className="text-sm font-medium text-tinta"><span aria-hidden="true">✓ </span>Completo</span>}
-          {status === "missing" && <span className="rounded-full border border-aviso-borde bg-aviso-fondo px-2 py-0.5 text-sm font-medium text-aviso-texto">Falta completar</span>}
-          {status === "review" && <span className="rounded-full border border-aviso-borde bg-aviso-fondo px-2 py-0.5 text-sm font-medium text-aviso-texto">Revisalo</span>}
+          {status === "complete" && <span className={PILL_OK}><span aria-hidden="true">✓ </span>Completo</span>}
+          {status === "missing" && <span className={PILL_MISSING}>Falta completar</span>}
+          {status === "review" && <span className={PILL_REVIEW}>Revisalo</span>}
           <span aria-hidden="true" className="text-apagado transition-transform motion-reduce:transition-none group-open:rotate-180">▾</span>
         </span>
       </summary>
@@ -148,8 +154,8 @@ function SlotBox({ title, tag, name, status, issues, open, onToggle, children }:
         <span className="text-sm text-apagado">{tag}</span>
         <span className="text-sm text-tinta">{name ?? "Sin elegir"}</span>
         <span className="ml-auto flex items-center gap-2">
-          {status === "complete" && <span className="text-sm font-medium text-tinta"><span aria-hidden="true">✓ </span>Completa</span>}
-          {status === "missing" && <span className="rounded-full border border-aviso-borde bg-aviso-fondo px-2 py-0.5 text-sm font-medium text-aviso-texto">Falta completar</span>}
+          {status === "complete" && <span className={PILL_OK}><span aria-hidden="true">✓ </span>Completa</span>}
+          {status === "missing" && <span className={PILL_MISSING}>Falta completar</span>}
           <span aria-hidden="true" className="text-apagado transition-transform motion-reduce:transition-none group-open:rotate-180">▾</span>
         </span>
       </summary>
@@ -305,16 +311,16 @@ export function ProfileForm({ defaults, catalogs, countries, regions, cities, in
       )}
 
       {missing !== null && (
-        <div className="rounded-lg border border-linea bg-superficie p-3 text-sm text-tinta">
+        <div className={`rounded-lg border p-3 text-sm ${doneCount === REQUIRED_SECTIONS.length && missing.other.length === 0 ? "border-ok-borde bg-ok-fondo text-ok-texto" : "border-aviso-borde bg-aviso-fondo text-aviso-texto"}`}>
           <p className="font-medium">
-            {doneCount === REQUIRED_SECTIONS.length ? "Tu perfil ya tiene lo necesario para enviarlo." : `Completaste ${doneCount} de ${REQUIRED_SECTIONS.length} secciones obligatorias.`}
+            {doneCount === REQUIRED_SECTIONS.length && missing.other.length === 0 ? "Tu perfil ya tiene lo necesario para enviarlo." : `Completaste ${doneCount} de ${REQUIRED_SECTIONS.length} secciones obligatorias.`}
           </p>
           {missing.other.length > 0 && (
             <ul className="mt-1 list-disc pl-5 font-medium text-aviso-texto">
               {missing.other.map((message) => <li key={message}>{message}</li>)}
             </ul>
           )}
-          <p className="mt-1 text-apagado">Tocá cada sección para abrirla. Las marcadas «Obligatorio» hacen falta para enviar; lo demás es opcional.</p>
+          <p className="mt-1">Tocá cada sección para abrirla. Las marcadas «Obligatorio» hacen falta para enviar; lo demás es opcional.</p>
         </div>
       )}
 
