@@ -1,0 +1,44 @@
+import { describe, expect, it } from "vitest";
+import { missingForSubmit } from "@/lib/profile-missing";
+
+// The least a therapist must fill in to send the profile. / Lo mínimo que debe completar una terapeuta para enviar el perfil.
+function minimalForm(): FormData {
+  const form = new FormData();
+  form.set("displayName", "Ana Pérez");
+  form.set("cityId", "1");
+  form.set("therapyId_0", "1");
+  form.append("serviceModes_0", "1");
+  form.append("sessionFormats_0", "1");
+  form.append("languages", "1");
+  form.set("phone", "+54 9 298 4000000");
+  return form;
+}
+
+describe("missingForSubmit", () => {
+  it("lists what is missing on an empty form", () => {
+    const missing = missingForSubmit(new FormData(), 2026);
+    expect(missing.length).toBeGreaterThan(0);
+    expect(missing.some((message) => /nombre/i.test(message))).toBe(true);
+    expect(missing.some((message) => /ciudad/i.test(message))).toBe(true);
+    expect(missing.some((message) => /terapia/i.test(message))).toBe(true);
+    expect(missing.some((message) => /idioma/i.test(message))).toBe(true);
+    expect(missing.some((message) => /tel[eé]fono/i.test(message))).toBe(true);
+  });
+
+  it("is empty with only the required data: no photo, no about me, no rates", () => {
+    expect(missingForSubmit(minimalForm(), 2026)).toEqual([]);
+  });
+
+  it("still reports an optional field that was filled in wrongly", () => {
+    const form = minimalForm();
+    form.set("about", "Escribime a ana@mail.com");
+    const missing = missingForSubmit(form, 2026);
+    expect(missing).toHaveLength(1);
+    expect(missing[0]).toMatch(/Sobre mí/);
+  });
+
+  it("does not repeat the same message", () => {
+    const missing = missingForSubmit(new FormData(), 2026);
+    expect(new Set(missing).size).toBe(missing.length);
+  });
+});

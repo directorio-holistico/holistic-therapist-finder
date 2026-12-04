@@ -8,6 +8,7 @@ import type { ChildOption, CatalogOption, FormCatalogs } from "@/lib/catalogs";
 import { labelLanguage, labelRateAudience, labelServiceMode, labelSessionFormat } from "@/lib/labels";
 import { PHOTO_UNCONFIRMED_MESSAGE } from "@/lib/photo-rules";
 import { countText, LIMITS, type FormDefaults } from "@/lib/profile-form";
+import { missingForSubmit } from "@/lib/profile-missing";
 import { runGuarded, STALE_MESSAGE } from "@/lib/stale-action";
 import { discardDraft } from "../discard-draft-action";
 import { saveProfile, type EditState } from "./actions";
@@ -123,6 +124,19 @@ export function ProfileForm({ defaults, catalogs, countries, regions, cities, in
   // the "my therapy is not in the list" box starts open when a request is already written / la caja "mi terapia no está" arranca abierta si ya hay un pedido escrito
   const [suggestOpen, setSuggestOpen] = useState(defaults.suggestedTherapy !== "");
   const [discardError, setDiscardError] = useState("");
+  // What still blocks sending, recomputed from the real form on every change (null until the first reading in the browser).
+  // Qué falta para poder enviar, recalculado desde el formulario real en cada cambio (null hasta la primera lectura en el navegador).
+  const [missing, setMissing] = useState<string[] | null>(null);
+  const checkMissing = useCallback((form: HTMLFormElement) => {
+    const minorUnits = new Map(catalogs.currencies.map((currency) => [currency.id, currency.minorUnits]));
+    setMissing(missingForSubmit(new FormData(form), new Date().getFullYear(), minorUnits));
+  }, [catalogs.currencies]);
+  const formRef = useCallback((form: HTMLFormElement | null) => { if (form) checkMissing(form); }, [checkMissing]);
+  // The optional block ("Para destacar") starts open only when it already has something or something went wrong in it.
+  // El bloque opcional ("Para destacar") arranca abierto solo si ya tiene algo o si algo falló ahí.
+  const [extraOpen, setExtraOpen] = useState<boolean>(
+    defaults.headline !== "" || defaults.about !== "" || defaults.practiceStartYear !== "" || defaults.photoNew !== "" || defaults.photoRemove || pendingPhotoUrl !== null || livePhotoUrl !== null || photoLost,
+  );
   const [cityMissing, setCityMissing] = useState<boolean>(missingCity !== null);
   // The chosen currencies are kept here so each therapy box can show them next to its rate (people mixed them up).
   // Las monedas elegidas se guardan acá para que cada caja de terapia las muestre junto a su tarifa (se confundían).
@@ -135,6 +149,7 @@ export function ProfileForm({ defaults, catalogs, countries, regions, cities, in
   const noCities = regionId !== null && cityOptions.length === 0;
   const typedCity = cityMissing || noCities;
   const invalid = (field: string) => state.status === "error" && state.fields.includes(field);
+  const extraHasIssue = ["headline", "about", "practiceStartYear", "photoNew", "photoRemove", "photo"].some(invalid);
   // The reason why nothing moved forward, shown right above the buttons (always on screen) and not only far away in its own section.
   // El motivo por el que no se avanzó, justo arriba de los botones (siempre a la vista) y no solo lejos, en su propia sección.
   const blockMessage = photoWarn && photoChoosing ? PHOTO_UNCONFIRMED_MESSAGE : state.status === "error" ? state.message : "";
@@ -190,7 +205,8 @@ export function ProfileForm({ defaults, catalogs, countries, regions, cities, in
     const submitter = (event.nativeEvent as SubmitEvent).submitter as HTMLElement | null;
     if (photoChoosing) {
       setPhotoWarn(true);
-      document.getElementById("sec-foto")?.scrollIntoView({ block: "center" });
+      setExtraOpen(true);
+      window.setTimeout(() => document.getElementById("sec-foto")?.scrollIntoView({ block: "center" }), 0);
       return;
     }
     // After a rejection, sending locks the profile until it is reviewed again: ask first, so a half-corrected profile is not sent by mistake.
@@ -202,11 +218,29 @@ export function ProfileForm({ defaults, catalogs, countries, regions, cities, in
   }
 
   return (
-    <form onSubmit={handleSubmit} onChange={() => setDirty(true)} className="mt-6 grid gap-6" noValidate>
+    <form ref={formRef} onSubmit={handleSubmit}
+      onChange={(event) => { setDirty(true); const form = event.currentTarget; window.setTimeout(() => checkMissing(form), 0); }}
+      className="mt-6 grid gap-6" noValidate>
       {lastRejection && (
         <p role="note" className="rounded-lg border border-aviso-borde bg-aviso-fondo p-3 text-sm text-aviso-texto">
           Tu última revisión fue rechazada: {lastRejection}
         </p>
+      )}
+
+      {missing !== null && (
+        missing.length === 0 ? (
+          <p className="rounded-lg border border-linea bg-superficie p-3 text-sm text-tinta">
+            Tu perfil ya tiene lo necesario para enviarlo. Lo demás es opcional.
+          </p>
+        ) : (
+          <div className="rounded-lg border border-aviso-borde bg-aviso-fondo p-3 text-sm text-aviso-texto">
+            <p className="font-medium">Para enviar tu perfil te falta:</p>
+            <ul className="mt-1 list-disc pl-5">
+              {missing.map((message) => <li key={message}>{message}</li>)}
+            </ul>
+            <p className="mt-2">La foto, «sobre mí», las tarifas y las redes son opcionales.</p>
+          </div>
+        )
       )}
 
       <section className="grid gap-4" aria-labelledby="sec-datos">
@@ -216,23 +250,7 @@ export function ProfileForm({ defaults, catalogs, countries, regions, cities, in
           <input id="displayName" name="displayName" type="text" required maxLength={80} defaultValue={defaults.displayName}
             aria-invalid={invalid("displayName")} className={FIELD} />
         </div>
-        <div className="grid gap-1">
-          <label htmlFor="headline" className={LABEL}>Frase de presentación (opcional)</label>
-          <textarea id="headline" name="headline" rows={3} maxLength={280} defaultValue={defaults.headline}
-            aria-describedby="headline-help" aria-invalid={invalid("headline")} className={FIELD} />
-          <p id="headline-help" className={HELP}>Hasta 280 caracteres. No prometas curas ni hables de enfermedades.</p>
-        </div>
-        <CountedText id="about" name="about" label="Sobre mí (opcional)" rows={8} max={LIMITS.about} multiline defaultValue={defaults.about}
-          invalid={invalid("about")}
-          help="Contá tu formación y tu manera de trabajar, en tus palabras. Se ve solo en tu perfil completo. Sin enlaces, mails, @usuarios ni teléfonos: para eso están los campos de contacto. No prometas curas ni hables de enfermedades." />
-        <div className="grid gap-1">
-          <label htmlFor="practiceStartYear" className={LABEL}>Año en que empezaste a trabajar como terapeuta, en cualquier terapia (opcional)</label>
-          <input id="practiceStartYear" name="practiceStartYear" type="number" inputMode="numeric" min={1900} max={2100} autoComplete={NO_AUTOFILL}
-            defaultValue={defaults.practiceStartYear} aria-invalid={invalid("practiceStartYear")} className={FIELD} />
-        </div>
       </section>
-
-      <PhotoField initialNew={defaults.photoNew} initialRemove={defaults.photoRemove} initialPreviewUrl={pendingPhotoUrl} liveUrl={livePhotoUrl} lost={photoLost} onChoosing={handlePhotoChoosing} warn={photoWarn} onEdit={() => setDirty(true)} />
 
       <section className={SECTION} aria-labelledby="sec-lugar">
         <h2 id="sec-lugar" className={SECTION_TITLE}>Dónde atendés</h2>
@@ -415,6 +433,32 @@ export function ProfileForm({ defaults, catalogs, countries, regions, cities, in
           <p id="youtube-help" className={HELP}>Tu @canal o el enlace de tu canal, por ejemplo youtube.com/@anaterapias.</p>
         </div>
       </section>
+
+      <details open={extraOpen || extraHasIssue} onToggle={(event) => setExtraOpen(event.currentTarget.open)} className="border-t border-linea pt-6">
+        <summary className="flex min-h-11 cursor-pointer items-center font-display text-xl font-semibold text-tinta focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-acento">
+          Para destacar tu perfil (opcional)
+        </summary>
+        <p className={`${HELP} mt-1`}>
+          Foto, frase de presentación, «sobre mí» y año de inicio. No hacen falta para enviar. Si los dejás para después, los sumás cuando tu perfil ya esté publicado (cada cambio se revisa).
+        </p>
+        <div className="mt-4 grid gap-4">
+        <div className="grid gap-1">
+          <label htmlFor="headline" className={LABEL}>Frase de presentación (opcional)</label>
+          <textarea id="headline" name="headline" rows={3} maxLength={280} defaultValue={defaults.headline}
+            aria-describedby="headline-help" aria-invalid={invalid("headline")} className={FIELD} />
+          <p id="headline-help" className={HELP}>Hasta 280 caracteres. No prometas curas ni hables de enfermedades.</p>
+        </div>
+        <CountedText id="about" name="about" label="Sobre mí (opcional)" rows={8} max={LIMITS.about} multiline defaultValue={defaults.about}
+          invalid={invalid("about")}
+          help="Contá tu formación y tu manera de trabajar, en tus palabras. Se ve solo en tu perfil completo. Sin enlaces, mails, @usuarios ni teléfonos: para eso están los campos de contacto. No prometas curas ni hables de enfermedades." />
+        <div className="grid gap-1">
+          <label htmlFor="practiceStartYear" className={LABEL}>Año en que empezaste a trabajar como terapeuta, en cualquier terapia (opcional)</label>
+          <input id="practiceStartYear" name="practiceStartYear" type="number" inputMode="numeric" min={1900} max={2100} autoComplete={NO_AUTOFILL}
+            defaultValue={defaults.practiceStartYear} aria-invalid={invalid("practiceStartYear")} className={FIELD} />
+        </div>
+          <PhotoField initialNew={defaults.photoNew} initialRemove={defaults.photoRemove} initialPreviewUrl={pendingPhotoUrl} liveUrl={livePhotoUrl} lost={photoLost} onChoosing={handlePhotoChoosing} warn={photoWarn} onEdit={() => setDirty(true)} />
+        </div>
+      </details>
 
       {/* always reachable: the buttons stay at the bottom of the screen while there is something unsent / siempre a mano: los botones quedan al pie mientras haya algo sin enviar */}
       <div className="sticky bottom-0 -mx-2 grid gap-2 border-t border-linea bg-fondo px-2 py-3">
