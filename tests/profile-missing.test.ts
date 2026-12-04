@@ -76,7 +76,34 @@ describe("sectionOfField", () => {
     expect(sectionOfField("currencyOwn")).toBe("terapias");
     expect(sectionOfField("languages")).toBe("idiomas");
     expect(sectionOfField("instagram")).toBe("contacto");
-    expect(sectionOfField("photoNew")).toBe("destacar");
+    expect(sectionOfField("photoNew")).toBe("foto");
+    expect(sectionOfField("about")).toBe("destacar");
     expect(sectionOfField("somethingElse")).toBeNull();
+  });
+});
+
+describe("missingBySection: therapy boxes and photo", () => {
+  it("reports the chosen therapy and the problems of each therapy box", () => {
+    const form = minimalForm();
+    form.delete("serviceModes_0");
+    const { slots } = missingBySection(form, 2026);
+    expect(slots[0]?.therapyId).toBe(1);
+    expect(slots[0]?.issues).toHaveLength(1);
+    expect(slots[1]).toEqual({ therapyId: null, issues: [] });
+  });
+
+  it("points the first therapy box when no therapy was chosen", () => {
+    const { slots } = missingBySection(new FormData(), 2026);
+    expect(slots[0]?.therapyId).toBeNull();
+    expect(slots[0]?.issues.length).toBeGreaterThan(0);
+  });
+
+  it("keeps the photo apart from the other optional fields", () => {
+    const form = minimalForm();
+    form.set("photoNew", "x".repeat(121));
+    form.set("about", "Escribime a ana@mail.com");
+    const { sections } = missingBySection(form, 2026);
+    expect(sections.foto).toHaveLength(1);
+    expect(sections.destacar).toHaveLength(1);
   });
 });

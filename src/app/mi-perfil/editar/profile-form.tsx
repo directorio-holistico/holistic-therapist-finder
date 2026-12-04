@@ -113,7 +113,7 @@ function Accordion({ id, title, required, status, issues, open, onToggle, childr
   id: SectionId; title: string; required: boolean; status: SectionStatus; issues: string[]; open: boolean; onToggle: (open: boolean) => void; children: React.ReactNode;
 }) {
   return (
-    <details id={`sec-${id}`} open={open} onToggle={(event) => onToggle(event.currentTarget.open)} className="group rounded-xl border border-linea bg-superficie">
+    <details id={`acc-${id}`} open={open} onToggle={(event) => onToggle(event.currentTarget.open)} className="group rounded-xl border border-linea bg-superficie">
       <summary className="flex min-h-14 cursor-pointer flex-wrap items-center gap-x-3 gap-y-1 px-4 py-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-acento">
         <span className="font-display text-xl font-semibold text-tinta">{title}</span>
         <span className="text-sm text-apagado">{required ? "Obligatorio" : "Opcional"}</span>
@@ -125,6 +125,35 @@ function Accordion({ id, title, required, status, issues, open, onToggle, childr
         </span>
       </summary>
       <div className="grid gap-4 border-t border-linea p-4">
+        {issues.length > 0 && (
+          <ul className="list-disc pl-5 text-sm font-medium text-aviso-texto">
+            {issues.map((message) => <li key={message}>{message}</li>)}
+          </ul>
+        )}
+        {children}
+      </div>
+    </details>
+  );
+}
+
+// One therapy box inside the therapies block: closed by default, with the therapy chosen and its state in the header.
+// Una caja de terapia dentro del bloque de terapias: cerrada por defecto, con la terapia elegida y su estado en el encabezado.
+function SlotBox({ title, tag, name, status, issues, open, onToggle, children }: {
+  title: string; tag: string; name: string | null; status: SectionStatus; issues: string[]; open: boolean; onToggle: (open: boolean) => void; children: React.ReactNode;
+}) {
+  return (
+    <details open={open} onToggle={(event) => onToggle(event.currentTarget.open)} className="group rounded-xl border border-linea bg-fondo">
+      <summary className="flex min-h-12 cursor-pointer flex-wrap items-center gap-x-3 gap-y-1 px-4 py-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-acento">
+        <span className="font-medium text-tinta">{title}</span>
+        <span className="text-sm text-apagado">{tag}</span>
+        <span className="text-sm text-tinta">{name ?? "Sin elegir"}</span>
+        <span className="ml-auto flex items-center gap-2">
+          {status === "complete" && <span className="text-sm font-medium text-tinta"><span aria-hidden="true">✓ </span>Completa</span>}
+          {status === "missing" && <span className="rounded-full border border-aviso-borde bg-aviso-fondo px-2 py-0.5 text-sm font-medium text-aviso-texto">Falta completar</span>}
+          <span aria-hidden="true" className="text-apagado transition-transform motion-reduce:transition-none group-open:rotate-180">▾</span>
+        </span>
+      </summary>
+      <div className="grid gap-3 border-t border-linea p-4">
         {issues.length > 0 && (
           <ul className="list-disc pl-5 text-sm font-medium text-aviso-texto">
             {issues.map((message) => <li key={message}>{message}</li>)}
@@ -164,8 +193,11 @@ export function ProfileForm({ defaults, catalogs, countries, regions, cities, in
   const formRef = useCallback((form: HTMLFormElement | null) => { if (form) checkMissing(form); }, [checkMissing]);
   // Every block starts closed; one opens by itself when the server reports an error inside it.
   // Todos los bloques arrancan cerrados; uno se abre solo cuando el servidor informa un error adentro.
-  const [openSections, setOpenSections] = useState<Record<SectionId, boolean>>({ datos: false, lugar: false, terapias: false, idiomas: false, contacto: false, destacar: false });
+  const [openSections, setOpenSections] = useState<Record<SectionId, boolean>>({ datos: false, lugar: false, terapias: false, idiomas: false, contacto: false, foto: false, destacar: false });
   const setSectionOpen = (id: SectionId, open: boolean) => setOpenSections((previous) => ({ ...previous, [id]: open }));
+  // The therapy boxes also start closed. / Las cajas de terapia también arrancan cerradas.
+  const [openSlots, setOpenSlots] = useState<boolean[]>(() => defaults.therapies.map(() => false));
+  const setSlotOpen = (index: number, open: boolean) => setOpenSlots((previous) => previous.map((value, position) => (position === index ? open : value)));
   const [cityMissing, setCityMissing] = useState<boolean>(missingCity !== null);
   // The chosen currencies are kept here so each therapy box can show them next to its rate (people mixed them up).
   // Las monedas elegidas se guardan acá para que cada caja de terapia las muestre junto a su tarifa (se confundían).
@@ -180,10 +212,17 @@ export function ProfileForm({ defaults, catalogs, countries, regions, cities, in
   const invalid = (field: string) => state.status === "error" && state.fields.includes(field);
   const sectionsWithIssue = new Set(state.status === "error" ? state.fields.map(sectionOfField) : []);
   const isOpen = (id: SectionId) => openSections[id] || sectionsWithIssue.has(id);
+  const slotStatus = (index: number): SectionStatus => {
+    const slot = missing?.slots[index];
+    if (!slot) return null;
+    if (slot.issues.length > 0) return "missing";
+    return slot.therapyId !== null ? "complete" : null;
+  };
+  const slotsWithIssue = new Set(state.status === "error" ? state.fields.filter((field) => sectionOfField(field) === "terapias").map((field) => Number(/_(\d+)$/.exec(field)?.[1] ?? -1)) : []);
   const statusOf = (id: SectionId): SectionStatus => {
     if (missing === null) return null;
     const hasIssues = missing.sections[id].length > 0;
-    if (id === "destacar") return hasIssues ? "review" : null;
+    if (id === "destacar" || id === "foto") return hasIssues ? "review" : null;
     return hasIssues ? "missing" : "complete";
   };
   const doneCount = missing === null ? 0 : REQUIRED_SECTIONS.filter((id) => missing.sections[id].length === 0).length;
@@ -243,7 +282,7 @@ export function ProfileForm({ defaults, catalogs, countries, regions, cities, in
     const submitter = (event.nativeEvent as SubmitEvent).submitter as HTMLElement | null;
     if (photoChoosing) {
       setPhotoWarn(true);
-      setSectionOpen("destacar", true);
+      setSectionOpen("foto", true);
       window.setTimeout(() => document.getElementById("sec-foto")?.scrollIntoView({ block: "center" }), 0);
       return;
     }
@@ -371,8 +410,10 @@ export function ProfileForm({ defaults, catalogs, countries, regions, cities, in
           ))}
         </div>
         {defaults.therapies.map((slot, index) => (
-          <fieldset key={index} className="grid gap-3 rounded-xl border border-linea bg-superficie p-4">
-            <legend className={`${LABEL} px-2`}>Terapia {index + 1}{index === 0 ? "" : " (opcional)"}</legend>
+          <SlotBox key={index} title={`Terapia ${index + 1}`} tag={index === 0 ? "Obligatoria" : "Opcional"}
+            name={catalogs.therapies.find((option) => option.id === missing?.slots[index]?.therapyId)?.name ?? null}
+            status={slotStatus(index)}
+            issues={missing?.slots[index]?.issues ?? []} open={openSlots[index] || slotsWithIssue.has(index)} onToggle={(open) => setSlotOpen(index, open)}>
             <div className="grid gap-1">
               <label htmlFor={`therapyId_${index}`} className={LABEL}>Terapia</label>
               <SearchableSelect id={`therapyId_${index}`} name={`therapyId_${index}`} options={catalogs.therapies}
@@ -409,7 +450,7 @@ export function ProfileForm({ defaults, catalogs, countries, regions, cities, in
                 {!currencyCode(currencyIds.other) && <p id={`rateOther_${index}-help`} className={HELP}>Primero elegí la moneda, arriba.</p>}
               </div>
             </div>
-          </fieldset>
+          </SlotBox>
         ))}
       </Accordion>
 
@@ -465,9 +506,13 @@ export function ProfileForm({ defaults, catalogs, countries, regions, cities, in
         </div>
       </Accordion>
 
+      <Accordion {...sectionProps("foto")} title="Tu foto" required={false}>
+        <PhotoField initialNew={defaults.photoNew} initialRemove={defaults.photoRemove} initialPreviewUrl={pendingPhotoUrl} liveUrl={livePhotoUrl} lost={photoLost} onChoosing={handlePhotoChoosing} warn={photoWarn} onEdit={() => setDirty(true)} />
+      </Accordion>
+
       <Accordion {...sectionProps("destacar")} title="Para destacar tu perfil" required={false}>
         <p className={HELP}>
-          Foto, frase de presentación, «sobre mí» y año de inicio. No hacen falta para enviar. Si los dejás para después, los sumás cuando tu perfil ya esté publicado (cada cambio se revisa).
+          Frase de presentación, «sobre mí» y año de inicio. No hacen falta para enviar. Si los dejás para después, los sumás cuando tu perfil ya esté publicado (cada cambio se revisa).
         </p>
         <div className="grid gap-4">
         <div className="grid gap-1">
@@ -484,7 +529,6 @@ export function ProfileForm({ defaults, catalogs, countries, regions, cities, in
           <input id="practiceStartYear" name="practiceStartYear" type="number" inputMode="numeric" min={1900} max={2100} autoComplete={NO_AUTOFILL}
             defaultValue={defaults.practiceStartYear} aria-invalid={invalid("practiceStartYear")} className={FIELD} />
         </div>
-          <PhotoField initialNew={defaults.photoNew} initialRemove={defaults.photoRemove} initialPreviewUrl={pendingPhotoUrl} liveUrl={livePhotoUrl} lost={photoLost} onChoosing={handlePhotoChoosing} warn={photoWarn} onEdit={() => setDirty(true)} />
         </div>
       </Accordion>
 

@@ -122,8 +122,7 @@ export function PhotoField({ initialNew, initialRemove, initialPreviewUrl, liveU
   const window = picked ? drawRect(picked.image.naturalWidth, picked.image.naturalHeight, crop, CROP_VIEW, CROP_VIEW) : null;
 
   return (
-    <section className="grid gap-4 border-t border-linea pt-6" aria-labelledby="sec-foto">
-      <h2 id="sec-foto" className="font-display text-xl font-semibold text-tinta">Tu foto</h2>
+    <div id="sec-foto" className="grid gap-4">
       {/* these fields travel with the form: the path of the new pending photo and the wish to remove the current one */}
       <input type="hidden" name="photoNew" value={newPath} />
       {removeCurrent && <input type="hidden" name="photoRemove" value="on" />}
@@ -192,6 +191,6 @@ export function PhotoField({ initialNew, initialRemove, initialPreviewUrl, liveU
       <p className="text-sm text-apagado">Usá una foto tuya, de frente. No se aceptan logos ni fotos de otras personas. La revisamos antes de publicarla.</p>
       {warn && picked && <p role="alert" className="text-sm font-medium text-peligro-texto">{PHOTO_UNCONFIRMED_MESSAGE}</p>}
       {message && <p role="alert" className="text-sm font-medium text-peligro-texto">{message}</p>}
-    </section>
+    </div>
   );
 }
