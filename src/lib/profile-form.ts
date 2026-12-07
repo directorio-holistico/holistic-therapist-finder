@@ -6,7 +6,7 @@
 // revisión (apply_revision_payload y los triggers de las tablas); acá solo dan mensajes claros y temprano.
 
 import { z } from "zod";
-import { whatsappHref } from "@/lib/contact-links";
+import { whatsappHref, withArgentinaMobileNine } from "@/lib/contact-links";
 import { titleCaseName } from "@/lib/name-case";
 
 export const LIMITS = {
@@ -458,7 +458,7 @@ const unique = (ids: number[]) => [...new Set(ids)].sort((a, b) => a - b);
 // location_id va en null y la ciudad viaja en location_requests (el administrador la carga antes de aprobar).
 export function buildPayload(values: ProfileFormValues, contactTypes: ContactTypeIds, audiences: AudienceIds): ProfilePayload {
   const contacts: ProfilePayload["contacts"] = [];
-  if (values.phone !== null) contacts.push({ contact_type_id: contactTypes.phone, value: values.phone, accepts_whatsapp: values.phoneWhatsapp });
+  if (values.phone !== null) contacts.push({ contact_type_id: contactTypes.phone, value: values.phoneWhatsapp ? withArgentinaMobileNine(values.phone) : values.phone, accepts_whatsapp: values.phoneWhatsapp });
   if (values.email !== null) contacts.push({ contact_type_id: contactTypes.email, value: values.email, accepts_whatsapp: false });
   if (values.website !== null) contacts.push({ contact_type_id: contactTypes.website, value: values.website, accepts_whatsapp: false });
   if (values.instagram !== null) contacts.push({ contact_type_id: contactTypes.instagram, value: values.instagram, accepts_whatsapp: false });

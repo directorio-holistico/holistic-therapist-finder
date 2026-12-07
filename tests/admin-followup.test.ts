@@ -62,7 +62,7 @@ describe("elapsed time", () => {
 describe("phoneOf (text always; a WhatsApp link only with the country code)", () => {
   it("gives a link when WhatsApp is marked and the number starts with +", () => {
     const phone = phoneOf({ contacts: [{ contact_type_id: 1, value: "+54 299 555 0101", accepts_whatsapp: true }] }, TYPES);
-    expect(phone).toEqual({ text: "+54 299 555 0101", whatsapp: true, whatsappLink: "https://wa.me/542995550101" });
+    expect(phone).toEqual({ text: "+54 299 555 0101", whatsapp: true, whatsappLink: "https://wa.me/5492995550101" });
   });
   it("gives no link without the + or without the WhatsApp mark", () => {
     expect(phoneOf({ contacts: [{ contact_type_id: 1, value: "299 555 0101", accepts_whatsapp: true }] }, TYPES)?.whatsappLink).toBeNull();

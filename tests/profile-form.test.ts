@@ -72,6 +72,15 @@ describe("profile form", () => {
     expect(payload.contacts.map((contact) => contact.contact_type_id)).toEqual([TYPES.instagram]);
   });
 
+  it("saves an Argentine mobile with the 9 only when WhatsApp is ticked / guarda el celular argentino con el 9 solo si se tilda WhatsApp", () => {
+    const withWhatsapp = readProfileForm(form({ ...VALID, phone: "+54 351 759 2780", phoneWhatsapp: "on" }), YEAR);
+    if (!withWhatsapp.success) throw new Error("must parse");
+    expect(buildPayload(withWhatsapp.data, TYPES, AUD).contacts[0]).toEqual({ contact_type_id: TYPES.phone, value: "+54 9 351 759 2780", accepts_whatsapp: true });
+    const without = readProfileForm(form({ ...VALID, phone: "+54 351 759 2780" }), YEAR);
+    if (!without.success) throw new Error("must parse");
+    expect(buildPayload(without.data, TYPES, AUD).contacts[0]).toEqual({ contact_type_id: TYPES.phone, value: "+54 351 759 2780", accepts_whatsapp: false });
+  });
+
   it("asks for international format only when WhatsApp is ticked / pide formato internacional solo si se tilda WhatsApp", () => {
     const local = readProfileForm(form({ ...VALID, phone: "0298 15 4000000", phoneWhatsapp: "on" }), YEAR);
     expect(local.success).toBe(false);
