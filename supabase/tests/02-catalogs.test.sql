@@ -140,8 +140,10 @@ begin
   if (select count(*) from public.roles) <> 2 then
     raise exception 'authenticated should read the 2 roles';
   end if;
-  if (select count(*) from public.contact_types where is_required) <> 1 then
-    raise exception 'exactly one contact type must be required (phone)';
+  -- no single contact type is required: a profile needs AT LEAST ONE contact of any kind (a trigger enforces it)
+  -- ningún tipo de contacto es obligatorio por sí solo: un perfil necesita AL MENOS UN contacto de cualquier tipo (lo exige un trigger)
+  if (select count(*) from public.contact_types where is_required) <> 0 then
+    raise exception 'no contact type may be required on its own';
   end if;
   begin
     insert into public.therapies (code) values ('zz_hack');
