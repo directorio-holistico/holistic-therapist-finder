@@ -4,7 +4,7 @@ import Link from "next/link";
 import { unstable_isUnrecognizedActionError } from "next/navigation";
 import { useActionState, useCallback, useState, useTransition } from "react";
 import { SearchableSelect } from "@/components/searchable-select";
-import type { ChildOption, CatalogOption, CountryOption, FormCatalogs } from "@/lib/catalogs";
+import type { ChildOption, CountryOption, FormCatalogs } from "@/lib/catalogs";
 import { labelLanguage, labelRateAudience, labelServiceMode, labelSessionFormat } from "@/lib/labels";
 import { PHOTO_UNCONFIRMED_MESSAGE } from "@/lib/photo-rules";
 import { countText, LIMITS, type FormDefaults } from "@/lib/profile-form";

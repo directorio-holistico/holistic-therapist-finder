@@ -303,7 +303,7 @@ describe("payload", () => {
     expect(Object.keys(payload.therapies[0] ?? {}).sort()).toEqual(["description", "rates", "service_modes", "session_formats", "session_minutes", "therapy_id"]);
     expect(payload.languages).toEqual([1, 2]);
     expect(payload.contacts).toEqual([
-      { contact_type_id: 1, value: "+54 299 555 0101", accepts_whatsapp: true },
+      { contact_type_id: 1, value: "+54 9 299 555 0101", accepts_whatsapp: true },
       { contact_type_id: 2, value: "a@b.co", accepts_whatsapp: false },
     ]);
   });

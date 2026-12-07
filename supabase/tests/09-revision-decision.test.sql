@@ -137,6 +137,8 @@ begin
   begin
     set local role authenticated;
     perform public.approve_revision('30000000-0000-0000-0000-0000000000b3');
+    -- the "at least one contact" check is deferred: force it here so a bad payload fails inside this case / el control de "al menos un contacto" es diferido: se fuerza acá para que un contenido malo falle dentro de este caso
+    set constraints profile_contacts_min_check immediate;
     accepted := true;
   exception when others then
     state := sqlstate;
@@ -180,7 +182,7 @@ begin
   perform pg_temp.try_bad('rate amount as text', jsonb_build_object('therapies', jsonb_build_array(jsonb_build_object('therapy_id', t1,
     'rates', jsonb_build_array(jsonb_build_object('rate_audience_id', own, 'amount', 'x', 'currency_id', ars))) || opts)), '22023');
   perform pg_temp.try_bad('unknown contact type', '{"contacts":[{"contact_type_id":99,"value":"x"}]}', '22023');
-  perform pg_temp.try_bad('published profile without phone', '{"contacts":[]}', '23514');
+  perform pg_temp.try_bad('published profile without any contact', '{"contacts":[]}', '23514');
   perform pg_temp.try_bad('invalid phone', jsonb_build_object('contacts', jsonb_build_array(jsonb_build_object('contact_type_id', phone, 'value', 'abc'))), '23514');
   perform pg_temp.try_bad('more therapies than allowed', jsonb_build_object('therapies',
     (select jsonb_agg(jsonb_build_object('therapy_id', id) || opts) from (select id from public.therapies where is_active order by id limit 7) t)), '23514');

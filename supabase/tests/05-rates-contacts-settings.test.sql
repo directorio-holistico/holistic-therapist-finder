@@ -113,18 +113,33 @@ begin
   ok := false; begin insert into public.profile_contacts values (a, mail, 'otro@example.test', false); exception when unique_violation then ok := true; end;
   if not ok then raise exception 'two emails for one profile were accepted'; end if;
 
-  -- publishing needs a phone: A has none yet / publicar necesita teléfono: A todavía no tiene
+  -- the phone is optional: publishing needs AT LEAST ONE contact of any kind. A has none once its contacts are removed
+  -- el teléfono es opcional: publicar necesita AL MENOS UN contacto de cualquier tipo. A no tiene ninguno al sacarle los contactos
+  delete from public.profile_contacts where profile_id = a;
   ok := false;
   begin update public.therapist_profiles set status_id = published, approved_at = now(), location_id = city where id = a;
   exception when check_violation then ok := true; end;
-  if not ok then raise exception 'a profile without phone was published'; end if;
+  if not ok then raise exception 'a profile without any contact was published'; end if;
 
-  insert into public.profile_contacts values (a, phone, '+54 351 555 0101', true);
+  -- one contact that is NOT a phone is enough to publish / un contacto que NO es teléfono alcanza para publicar
+  insert into public.profile_contacts values (a, mail, 'a@example.test', false);
   update public.therapist_profiles set status_id = published, approved_at = now(), location_id = city where id = a;
 
-  -- a published profile cannot lose its phone / un perfil publicado no puede perder el teléfono
-  ok := false; begin delete from public.profile_contacts where profile_id = a and contact_type_id = phone; exception when check_violation then ok := true; end;
-  if not ok then raise exception 'a published profile lost its phone'; end if;
+  -- a published profile cannot lose its LAST contact (deferred check, so it is forced here) / un perfil publicado no puede perder su ÚLTIMO contacto (control diferido, acá se fuerza)
+  ok := false;
+  begin
+    delete from public.profile_contacts where profile_id = a;
+    set constraints profile_contacts_min_check immediate;
+  exception when check_violation then ok := true; end;
+  set constraints profile_contacts_min_check deferred;
+  if not ok then raise exception 'a published profile lost its last contact'; end if;
+  if not exists (select 1 from public.profile_contacts where profile_id = a) then raise exception 'the failed delete was not undone'; end if;
+
+  -- losing only the phone is fine while another contact remains / perder solo el teléfono se permite mientras quede otro contacto
+  insert into public.profile_contacts values (a, phone, '+54 351 555 0101', true);
+  delete from public.profile_contacts where profile_id = a and contact_type_id = phone;
+  set constraints profile_contacts_min_check immediate;
+  set constraints profile_contacts_min_check deferred;
   -- but deleting the whole profile cascades without error / pero borrar el perfil entero en cascada anda
   delete from public.therapist_profiles where id = a;
   if exists (select 1 from public.profile_contacts where profile_id = a) then raise exception 'cascade left contacts behind'; end if;
