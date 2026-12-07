@@ -5,6 +5,7 @@
 // Guarda el perfil como revisión BORRADOR, o guarda y lo envía a revisión. El perfil vigente nunca cambia acá: solo lo cambia
 // una revisión aprobada (paso de moderación). Todo se lee con la sesión del propio terapeuta (RLS).
 
+import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requirePassword } from "@/lib/auth/password-gate";
 import { listFormCatalogs, listLocations } from "@/lib/catalogs";
@@ -133,6 +134,13 @@ export async function saveProfile(_previous: EditState, formData: FormData): Pro
     }
     revisionId = created.data.id;
   }
+
+  // The screens that read the draft are refreshed, so reopening the editor (or the preview) shows what was just saved and not a copy kept
+  // from before. Same pattern as discarding a draft. / Se refrescan las pantallas que leen el borrador, para que al reabrir el editor (o la
+  // vista previa) se vea lo recién guardado y no una copia anterior. Mismo patrón que descartar un borrador.
+  revalidatePath("/mi-perfil");
+  revalidatePath("/mi-perfil/editar");
+  revalidatePath("/mi-perfil/vista-previa");
 
   // "exit" takes the person back to "My profile", where the state and the next step are written (Continue and send / Discard).
   // "exit" lleva a la persona de vuelta a "Mi perfil", donde están escritos el estado y el próximo paso (Continuar y enviar / Descartar).
