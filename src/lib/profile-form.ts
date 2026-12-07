@@ -6,7 +6,7 @@
 // revisión (apply_revision_payload y los triggers de las tablas); acá solo dan mensajes claros y temprano.
 
 import { z } from "zod";
-import { whatsappHref, withArgentinaMobileNine } from "@/lib/contact-links";
+import { argentinaNationalToInternational, whatsappHref, withArgentinaMobileNine } from "@/lib/contact-links";
 import { titleCaseName } from "@/lib/name-case";
 
 export const LIMITS = {
@@ -301,7 +301,7 @@ export function buildProfileFormSchema(maxYear: number, currencyMinorUnits: Read
       if (value.phoneWhatsapp && value.phone === null) {
         ctx.addIssue({ code: "custom", message: "Para WhatsApp escribí tu teléfono, o destildá «Atiendo WhatsApp».", path: ["phone"] });
       } else if (value.phoneWhatsapp && value.phone !== null && phoneIsValid(value.phone) && whatsappHref(value.phone) === null) {
-        ctx.addIssue({ code: "custom", message: "Para WhatsApp escribí el número con + y el código de país (por ejemplo +54 9 298 4000000), o destildá «Atiendo WhatsApp».", path: ["phone"] });
+        ctx.addIssue({ code: "custom", message: "Para WhatsApp escribí el número con + y el código de país (por ejemplo +54 298 4000000), o destildá «Atiendo WhatsApp».", path: ["phone"] });
       }
       // at least one way to be contacted (the account e-mail is not a public contact) / al menos una forma de contacto (el mail de la cuenta no es un contacto público)
       if ([value.phone, value.email, value.website, value.instagram, value.facebook, value.tiktok, value.youtube].every((contact) => contact === null)) {
@@ -387,6 +387,16 @@ function toIntList(values: FormDataEntryValue[]): number[] {
 }
 const text = (value: FormDataEntryValue | null) => (typeof value === "string" ? value : "");
 
+// With "Atiendo WhatsApp" ticked and the therapist working in Argentina (the form sends the country's ISO code; it only affects the
+// person's own number), a number in national format is completed to the international one. / Con "Atiendo WhatsApp" tildado y la persona
+// atendiendo en Argentina (el formulario manda el código ISO del país; solo afecta el número de la propia persona), un número en
+// formato nacional se completa al internacional.
+function phoneForForm(formData: FormData): string {
+  const phone = text(formData.get("phone"));
+  const inArgentina = text(formData.get("phoneCountryIso")) === "AR";
+  return inArgentina && formData.get("phoneWhatsapp") === "on" ? argentinaNationalToInternational(phone) : phone;
+}
+
 export function readProfileForm(formData: FormData, maxYear: number, currencyMinorUnits: ReadonlyMap<number, number> = new Map()) {
   const therapies = Array.from({ length: MAX_THERAPIES }, (_, index) => ({
     therapyId: toInt(formData.get(`therapyId_${index}`)),
@@ -409,7 +419,7 @@ export function readProfileForm(formData: FormData, maxYear: number, currencyMin
     cityName: text(formData.get("cityName")),
     suggestedTherapy: text(formData.get("suggestedTherapy")),
     languages: toIntList(formData.getAll("languages")),
-    phone: text(formData.get("phone")),
+    phone: phoneForForm(formData),
     phoneWhatsapp: formData.get("phoneWhatsapp") === "on",
     email: text(formData.get("email")),
     website: text(formData.get("website")),

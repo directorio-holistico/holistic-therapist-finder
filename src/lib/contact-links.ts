@@ -35,6 +35,17 @@ export function withArgentinaMobileNine(value: string): string {
   return trimmed.replace(/^\+\s*54[\s()-]*/, "+54 9 ");
 }
 
+// A number typed the way people dial it inside Argentina ("351 759 2780", "0351 759 2780"; 10 digits once the 0 is dropped) becomes
+// "+54 9 ..." when the therapist works in Argentina. Anything else is returned untouched (the "15" prefix is not guessed).
+// Un número escrito como se marca dentro de Argentina ("351 759 2780", "0351 759 2780"; 10 dígitos sin el 0) pasa a "+54 9 ..."
+// cuando la persona atiende en Argentina. Todo lo demás vuelve igual (el prefijo "15" no se adivina).
+export function argentinaNationalToInternational(value: string): string {
+  const trimmed = value.trim();
+  if (trimmed.startsWith("+") || !/^[0-9 ()-]+$/.test(trimmed)) return value;
+  const digits = digitsOf(trimmed).replace(/^0/, "");
+  return digits.length === 10 ? `+54 9 ${digits}` : value;
+}
+
 export function whatsappHref(value: string, text?: string): string | null {
   const trimmed = value.trim();
   if (!trimmed.startsWith("+") || !/^\+[0-9 ()-]+$/.test(trimmed)) return null;

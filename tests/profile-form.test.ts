@@ -81,6 +81,15 @@ describe("profile form", () => {
     expect(buildPayload(without.data, TYPES, AUD).contacts[0]).toEqual({ contact_type_id: TYPES.phone, value: "+54 351 759 2780", accepts_whatsapp: false });
   });
 
+  it("completes a national Argentine number only with WhatsApp ticked and Argentina chosen / completa un número nacional argentino solo con WhatsApp tildado y Argentina elegida", () => {
+    const ok = readProfileForm(form({ ...VALID, phone: "3517592780", phoneWhatsapp: "on", phoneCountryIso: "AR" }), YEAR);
+    if (!ok.success) throw new Error("must parse");
+    expect(buildPayload(ok.data, TYPES, AUD).contacts[0]).toEqual({ contact_type_id: TYPES.phone, value: "+54 9 3517592780", accepts_whatsapp: true });
+    expect(readProfileForm(form({ ...VALID, phone: "3517592780", phoneWhatsapp: "on", phoneCountryIso: "UY" }), YEAR).success).toBe(false);
+    expect(readProfileForm(form({ ...VALID, phone: "3517592780", phoneWhatsapp: "on" }), YEAR).success).toBe(false);
+    expect(readProfileForm(form({ ...VALID, phone: "3517592780", phoneCountryIso: "AR" }), YEAR).success).toBe(true);
+  });
+
   it("asks for international format only when WhatsApp is ticked / pide formato internacional solo si se tilda WhatsApp", () => {
     const local = readProfileForm(form({ ...VALID, phone: "0298 15 4000000", phoneWhatsapp: "on" }), YEAR);
     expect(local.success).toBe(false);

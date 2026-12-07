@@ -1,6 +1,6 @@
 // Links from a revealed contact: only safe shapes become links. / Enlaces de un contacto revelado: solo las formas seguras.
 import { describe, expect, it } from "vitest";
-import { emailHref, labelContactType, phoneHref, WHATSAPP_GREETING, whatsappHref, withArgentinaMobileNine } from "../src/lib/contact-links";
+import { emailHref, labelContactType, phoneHref, WHATSAPP_GREETING, argentinaNationalToInternational, whatsappHref, withArgentinaMobileNine } from "../src/lib/contact-links";
 
 describe("contact links", () => {
   it("builds a tel: link from a phone", () => {
@@ -56,5 +56,19 @@ describe("Argentine mobile 9 / el 9 de los celulares de Argentina", () => {
     expect(withArgentinaMobileNine("+54 9 298 400 0000")).toBe("+54 9 298 400 0000");
     expect(withArgentinaMobileNine("+34 612 345 678")).toBe("+34 612 345 678");
     expect(withArgentinaMobileNine("298 400 0000")).toBe("298 400 0000");
+  });
+});
+
+describe("Argentine national format / formato nacional de Argentina", () => {
+  it("completes a 10-digit national number, with or without the leading 0", () => {
+    expect(argentinaNationalToInternational("3517592780")).toBe("+54 9 3517592780");
+    expect(argentinaNationalToInternational("0351 759 2780")).toBe("+54 9 3517592780");
+    expect(argentinaNationalToInternational("(351) 759-2780")).toBe("+54 9 3517592780");
+  });
+  it("leaves everything else untouched, including numbers with the 15 prefix / deja todo lo demás, incluso el prefijo 15", () => {
+    expect(argentinaNationalToInternational("+54 9 351 759 2780")).toBe("+54 9 351 759 2780");
+    expect(argentinaNationalToInternational("+34 612 345 678")).toBe("+34 612 345 678");
+    expect(argentinaNationalToInternational("351 15 759 2780")).toBe("351 15 759 2780");
+    expect(argentinaNationalToInternational("12345")).toBe("12345");
   });
 });

@@ -4,7 +4,7 @@ import Link from "next/link";
 import { unstable_isUnrecognizedActionError } from "next/navigation";
 import { useActionState, useCallback, useState, useTransition } from "react";
 import { SearchableSelect } from "@/components/searchable-select";
-import type { ChildOption, CatalogOption, FormCatalogs } from "@/lib/catalogs";
+import type { ChildOption, CatalogOption, CountryOption, FormCatalogs } from "@/lib/catalogs";
 import { labelLanguage, labelRateAudience, labelServiceMode, labelSessionFormat } from "@/lib/labels";
 import { PHOTO_UNCONFIRMED_MESSAGE } from "@/lib/photo-rules";
 import { countText, LIMITS, type FormDefaults } from "@/lib/profile-form";
@@ -36,7 +36,7 @@ const SECONDARY = buttonClass("secondary");
 type Props = {
   defaults: FormDefaults;
   catalogs: FormCatalogs;
-  countries: CatalogOption[];
+  countries: CountryOption[];
   regions: ChildOption[];
   cities: ChildOption[];
   initialCountryId: number | null;
@@ -468,6 +468,8 @@ export function ProfileForm({ defaults, catalogs, countries, regions, cities, in
         <p className={HELP}><strong>Alcanza con una forma de contacto</strong>: teléfono, mail, web o una red social. Tu teléfono y tu mail solo se muestran cuando alguien aprieta &quot;Ver contacto&quot;. La web y tus redes son públicas.</p>
         <div className="grid gap-1">
           <label htmlFor="phone" className={LABEL}>Teléfono (opcional)</label>
+          {/* ISO code of the chosen country: lets the server complete an Argentine number written in national format. / Código ISO del país elegido: deja que el servidor complete un número argentino escrito en formato nacional. */}
+          <input type="hidden" name="phoneCountryIso" value={countries.find((option) => option.id === countryId)?.isoCode ?? ""} />
           <input id="phone" name="phone" type="tel" inputMode="tel" autoComplete="tel" maxLength={40}
             defaultValue={defaults.phone} aria-invalid={invalid("phone")} className={FIELD} />
         </div>

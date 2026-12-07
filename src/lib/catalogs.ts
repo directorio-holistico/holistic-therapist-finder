@@ -116,7 +116,8 @@ export async function listLocations(client: Client, parentId: number | null): Pr
 
 export type CodedOption = { id: number; code: string };
 export type ChildOption = CatalogOption & { parentId: number };
-export type LocationTree = { countries: CatalogOption[]; regions: ChildOption[]; cities: ChildOption[] };
+export type CountryOption = CatalogOption & { isoCode?: string | null };
+export type LocationTree = { countries: CountryOption[]; regions: ChildOption[]; cities: ChildOption[] };
 export type CurrencyOption = { id: number; code: string; minorUnits: number };
 export type FormCatalogs = {
   languages: CodedOption[];
@@ -175,9 +176,9 @@ export async function listLocationTree(client: Client): Promise<LocationTree> {
   if (levels.error) fail("location levels / niveles de ubicación", levels.error.message);
   const levelId = (code: string) => levels.data?.find((row) => row.code === code)?.id;
 
-  const rows: { id: number; parent_id: number | null; level_id: number }[] = [];
+  const rows: { id: number; parent_id: number | null; level_id: number; iso_code: string | null }[] = [];
   for (let from = 0; ; from += MAX_ROWS) {
-    const page = await client.from("locations").select("id, parent_id, level_id").eq("is_active", true).order("id").range(from, from + MAX_ROWS - 1);
+    const page = await client.from("locations").select("id, parent_id, level_id, iso_code").eq("is_active", true).order("id").range(from, from + MAX_ROWS - 1);
     if (page.error) fail("locations / ubicaciones", page.error.message);
     rows.push(...(page.data ?? []));
     if ((page.data?.length ?? 0) < MAX_ROWS) break;
@@ -199,7 +200,7 @@ export async function listLocationTree(client: Client): Promise<LocationTree> {
 
   const ofLevel = (code: string) => rows.filter((row) => row.level_id === levelId(code));
   return {
-    countries: buildOptions(ofLevel("country"), names),
+    countries: buildOptions(ofLevel("country"), names).map((option) => ({ ...option, isoCode: rows.find((row) => row.id === option.id)?.iso_code ?? null })),
     regions: buildChildOptions(ofLevel("region"), names),
     cities: buildChildOptions(ofLevel("city"), names),
   };
