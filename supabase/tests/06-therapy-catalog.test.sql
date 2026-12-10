@@ -55,6 +55,12 @@ begin
   if not exists (select 1 from public.therapy_translations where name = 'Constelaciones') then raise exception 'anon cannot see Constelaciones'; end if;
   -- added on 25/11/2026: active, with its Spanish name, visible to visitors / agregada el 25/11/2026: activa, con nombre en español, visible para los visitantes
   if (select count(*) from public.therapies t join public.therapy_translations tt on tt.therapy_id = t.id where t.code = 'astrology' and tt.name = 'Astrología') <> 1 then raise exception 'anon cannot see the active therapy Astrología'; end if;
+  -- added on 09/12/2026 (created from the admin panel, then versioned): active, with its Spanish name, visible to visitors
+  -- agregada el 09/12/2026 (creada desde el panel y luego versionada): activa, con nombre en español, visible para los visitantes
+  if (select count(*) from public.therapies t join public.therapy_translations tt on tt.therapy_id = t.id where t.code = 'womb_rite' and tt.name = 'Rito del útero') <> 1 then raise exception 'anon cannot see the active therapy Rito del útero'; end if;
+  -- added on 10/12/2026 (versioned migration): active, with its Spanish name and short name, visible to visitors
+  -- agregada el 10/12/2026 (migración versionada): activa, con nombre y nombre corto, visible para los visitantes
+  if (select count(*) from public.therapies t join public.therapy_translations tt on tt.therapy_id = t.id where t.code = 'tre' and tt.name = 'TRE® - Tension & Trauma Releasing Exercises' and tt.short_name = 'TRE®') <> 1 then raise exception 'anon cannot see the active therapy TRE®'; end if;
   if (select count(*) from public.therapy_translations where name in ('Masaje tailandés / Masaje Thai', 'Masaje con calor y elementos', 'Ventosas y moxibustión / Cupping', 'Shiatsu', 'Masajes Terapéuticos', 'Reflexología')) <> 6 then raise exception 'anon cannot see the massage therapies'; end if;
   -- reactivated on 19/11/2026 (Acupuntura, Homeopatía, Fitoterapia) and added the same day (Terapia vibracional, Facilitador de procesos sociales)
   -- reactivadas el 19/11/2026 (Acupuntura, Homeopatía, Fitoterapia) y agregadas ese día (Terapia vibracional, Facilitador de procesos sociales)
