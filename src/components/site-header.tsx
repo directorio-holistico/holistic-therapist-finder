@@ -1,7 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { Suspense } from "react";
-import { HeaderAccount, LoggedOutLink } from "@/components/header-account";
+import { AccountPlaceholder, HeaderAccount } from "@/components/header-account";
 import { SITE_NAME } from "@/lib/site";
 
 export function SiteHeader() {
@@ -17,7 +17,7 @@ export function SiteHeader() {
           Buscar
         </Link>
         {/* the session is read on the server inside Suspense: the rest of the page stays static / la sesión se lee en el servidor dentro de Suspense: el resto de la página sigue estática */}
-        <Suspense fallback={<LoggedOutLink />}>
+        <Suspense fallback={<AccountPlaceholder />}>
           <HeaderAccount />
         </Suspense>
       </nav>
