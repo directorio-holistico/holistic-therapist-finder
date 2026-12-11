@@ -15,13 +15,25 @@ import { buttonClass } from "@/components/button-styles";
 
 const BUTTON = buttonClass("secondary", { compact: true, extra: "whitespace-nowrap" });
 
-// What a visitor without a session sees. Also the Suspense fallback, so the static page already carries it.
-// Lo que ve un visitante sin sesión. También es el respaldo de Suspense, así la página estática ya lo trae.
+// What a visitor without a session sees (once the server has read the cookie).
+// Lo que ve un visitante sin sesión (una vez que el servidor leyó la cookie).
 export function LoggedOutLink() {
   return (
     <Link href="/ingresar" className={BUTTON}>
       Soy terapeuta
     </Link>
+  );
+}
+
+// The Suspense fallback while the server reads the session cookie. It must NOT say "Soy terapeuta": a logged-in person would see the wrong
+// text for a moment. It keeps the button's size (so nothing jumps) but shows nothing and is hidden from screen readers and the keyboard.
+// El respaldo de Suspense mientras el servidor lee la cookie de sesión. NO debe decir "Soy terapeuta": una persona ya ingresada vería el
+// texto equivocado un instante. Mantiene el tamaño del botón (así nada salta) pero no muestra nada y se oculta a lectores de pantalla y teclado.
+export function AccountPlaceholder() {
+  return (
+    <span aria-hidden="true" className={`${BUTTON} invisible`}>
+      Soy terapeuta
+    </span>
   );
 }
 
