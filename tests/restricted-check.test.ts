@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { collectCheckedTexts, fieldLabel, isCheckedField, MAX_CHECKED_TEXTS, MAX_TEXT_LENGTH } from "@/lib/restricted-check";
+import { collectCheckedTexts, fieldLabel, isCheckedField, MAX_CHECKED_TEXTS, MAX_TEXT_LENGTH, withIntent } from "@/lib/restricted-check";
 
 describe("collectCheckedTexts", () => {
   it("takes the headline, about and each therapy description, in form order", () => {
@@ -55,5 +55,26 @@ describe("isCheckedField and fieldLabel", () => {
     expect(fieldLabel("about")).toBe("Sobre mí");
     expect(fieldLabel("description_0")).toBe("Descripción de la terapia 1");
     expect(fieldLabel("description_2")).toBe("Descripción de la terapia 3");
+  });
+});
+
+describe("withIntent", () => {
+  it("writes the pressed button into the data, as the server needs it to know it is a send", () => {
+    const form = new FormData();
+    form.set("headline", "texto");
+    expect(withIntent(form, "submit").get("intent")).toBe("submit");
+  });
+
+  it("replaces an intent that was already there and keeps the rest", () => {
+    const form = new FormData();
+    form.set("intent", "save");
+    form.set("about", "texto");
+    const result = withIntent(form, "submit");
+    expect(result.getAll("intent")).toEqual(["submit"]);
+    expect(result.get("about")).toBe("texto");
+  });
+
+  it("adds nothing when no button is known", () => {
+    expect(withIntent(new FormData(), null).has("intent")).toBe(false);
   });
 });

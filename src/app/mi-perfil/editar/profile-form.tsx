@@ -13,7 +13,7 @@ import { runGuarded, STALE_MESSAGE } from "@/lib/stale-action";
 import { discardDraft } from "../discard-draft-action";
 import { saveProfile, type EditState } from "./actions";
 import { checkRestrictedTerms, type CheckTermsResult } from "./check-terms-action";
-import { collectCheckedTexts, fieldLabel, type FlaggedField } from "@/lib/restricted-check";
+import { collectCheckedTexts, fieldLabel, withIntent, type FlaggedField } from "@/lib/restricted-check";
 import { PhotoField } from "./photo-field";
 import { buttonClass } from "@/components/button-styles";
 
@@ -316,7 +316,7 @@ export function ProfileForm({ defaults, catalogs, countries, regions, cities, in
   // El último paso antes del servidor. Tras un rechazo, enviar bloquea el perfil hasta que se revise de nuevo: se pregunta antes, para no enviar a medias por error.
   async function sendForm(form: HTMLFormElement, submitter: HTMLElement | null) {
     if (submitter?.getAttribute("value") === "submit" && lastRejection && !window.confirm("¿Ya corregiste todo lo que te pedimos? Después de enviar no podés cambiar nada hasta que lo revisemos.")) return;
-    const data = new FormData(form, submitter);
+    const data = withIntent(new FormData(form), submitter?.getAttribute("value") ?? null);
     setDirty(false);
     startTransition(() => action(data));
   }
