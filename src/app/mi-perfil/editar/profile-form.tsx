@@ -30,6 +30,14 @@ const CHECK_FAILED: CheckTermsResult = { status: "error" };
 function checkGuarded(texts: Parameters<typeof checkRestrictedTerms>[0]): Promise<CheckTermsResult> {
   return runGuarded(() => checkRestrictedTerms(texts), unstable_isUnrecognizedActionError, CHECK_FAILED);
 }
+// Resolves after the browser has painted two frames (React has committed by then), or after 150 ms if frames do not run (background tab).
+// Se resuelve cuando el navegador pintó dos cuadros (React ya confirmó el cambio), o a los 150 ms si los cuadros no corren (pestaña en segundo plano).
+function nextPaint(): Promise<void> {
+  return new Promise((resolve) => {
+    const timer = window.setTimeout(resolve, 150);
+    window.requestAnimationFrame(() => window.requestAnimationFrame(() => { window.clearTimeout(timer); resolve(); }));
+  });
+}
 const FIELD = "min-h-11 w-full rounded-xl border border-campo bg-superficie p-3 text-base text-tinta focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-acento";
 const LABEL = "font-medium text-tinta";
 // Chrome ignores autocomplete="off" on fields it takes for address fields; a value it does not recognize is never filled.
@@ -340,9 +348,9 @@ export function ProfileForm({ defaults, catalogs, countries, regions, cities, in
       }
     }
     setTermsWarning(null);
-    // window.confirm freezes the page: let React repaint the button first, or it stays on "Revisando…" behind the dialog.
-    // window.confirm congela la página: se deja que React repinte el botón antes, o queda en "Revisando…" detrás del cuadro.
-    await new Promise<void>((resolve) => window.setTimeout(resolve, 0));
+    // window.confirm freezes the page: wait until the browser has painted the button again, or it stays on "Revisando…" behind the dialog.
+    // window.confirm congela la página: se espera a que el navegador haya vuelto a pintar el botón, o queda en "Revisando…" detrás del cuadro.
+    await nextPaint();
     await sendForm(form, submitter);
   }
 
