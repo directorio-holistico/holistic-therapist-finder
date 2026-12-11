@@ -340,6 +340,9 @@ export function ProfileForm({ defaults, catalogs, countries, regions, cities, in
       }
     }
     setTermsWarning(null);
+    // window.confirm freezes the page: let React repaint the button first, or it stays on "Revisando…" behind the dialog.
+    // window.confirm congela la página: se deja que React repinte el botón antes, o queda en "Revisando…" detrás del cuadro.
+    await new Promise<void>((resolve) => window.setTimeout(resolve, 0));
     await sendForm(form, submitter);
   }
 
