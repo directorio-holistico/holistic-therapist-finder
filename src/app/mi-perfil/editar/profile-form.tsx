@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { unstable_isUnrecognizedActionError } from "next/navigation";
-import { useActionState, useCallback, useState, useTransition } from "react";
+import { useActionState, useCallback, useRef, useState, useTransition } from "react";
 import { SearchableSelect } from "@/components/searchable-select";
 import type { ChildOption, CountryOption, FormCatalogs } from "@/lib/catalogs";
 import { labelLanguage, labelRateAudience, labelServiceMode, labelSessionFormat } from "@/lib/labels";
@@ -12,6 +12,8 @@ import { missingBySection, REQUIRED_SECTIONS, sectionOfField, type MissingBySect
 import { runGuarded, STALE_MESSAGE } from "@/lib/stale-action";
 import { discardDraft } from "../discard-draft-action";
 import { saveProfile, type EditState } from "./actions";
+import { checkRestrictedTerms, type CheckTermsResult } from "./check-terms-action";
+import { collectCheckedTexts, fieldLabel, type FlaggedField } from "@/lib/restricted-check";
 import { PhotoField } from "./photo-field";
 import { buttonClass } from "@/components/button-styles";
 
@@ -21,6 +23,12 @@ const INITIAL: EditState = { status: "idle", message: "", fields: [], flagged: [
 const STALE: EditState = { status: "error", message: STALE_MESSAGE, fields: [], flagged: [] };
 function saveGuarded(previous: EditState, data: FormData): Promise<EditState> {
   return runGuarded(() => saveProfile(previous, data), unstable_isUnrecognizedActionError, STALE);
+}
+// If the pre-send check cannot run (offline, old page, error) the profile is sent as always: the check only advises, it never blocks.
+// Si el chequeo previo al envío no puede correr (sin conexión, página vieja, error) el perfil se envía como siempre: solo avisa, nunca bloquea.
+const CHECK_FAILED: CheckTermsResult = { status: "error" };
+function checkGuarded(texts: Parameters<typeof checkRestrictedTerms>[0]): Promise<CheckTermsResult> {
+  return runGuarded(() => checkRestrictedTerms(texts), unstable_isUnrecognizedActionError, CHECK_FAILED);
 }
 const FIELD = "min-h-11 w-full rounded-xl border border-campo bg-superficie p-3 text-base text-tinta focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-acento";
 const LABEL = "font-medium text-tinta";
@@ -189,6 +197,11 @@ export function ProfileForm({ defaults, catalogs, countries, regions, cities, in
   // the "my therapy is not in the list" box starts open when a request is already written / la caja "mi terapia no está" arranca abierta si ya hay un pedido escrito
   const [suggestOpen, setSuggestOpen] = useState(defaults.suggestedTherapy !== "");
   const [discardError, setDiscardError] = useState("");
+  // Pre-send check of restricted words: the fields where some were found (null = nothing to show) and "the check is running".
+  // Chequeo previo de palabras restringidas: los campos donde se encontraron (null = nada para mostrar) y "el chequeo está corriendo".
+  const [termsWarning, setTermsWarning] = useState<FlaggedField[] | null>(null);
+  const [termsChecking, setTermsChecking] = useState(false);
+  const formEl = useRef<HTMLFormElement | null>(null);
   // What still blocks sending, recomputed from the real form on every change (null until the first reading in the browser).
   // Qué falta para poder enviar, recalculado desde el formulario real en cada cambio (null hasta la primera lectura en el navegador).
   const [missing, setMissing] = useState<MissingBySection | null>(null);
@@ -196,7 +209,7 @@ export function ProfileForm({ defaults, catalogs, countries, regions, cities, in
     const minorUnits = new Map(catalogs.currencies.map((currency) => [currency.id, currency.minorUnits]));
     setMissing(missingBySection(new FormData(form), new Date().getFullYear(), minorUnits));
   }, [catalogs.currencies]);
-  const formRef = useCallback((form: HTMLFormElement | null) => { if (form) checkMissing(form); }, [checkMissing]);
+  const formRef = useCallback((form: HTMLFormElement | null) => { formEl.current = form; if (form) checkMissing(form); }, [checkMissing]);
   // Every block starts closed; one opens by itself when the server reports an error inside it.
   // Todos los bloques arrancan cerrados; uno se abre solo cuando el servidor informa un error adentro.
   const [openSections, setOpenSections] = useState<Record<SectionId, boolean>>({ datos: false, lugar: false, terapias: false, idiomas: false, contacto: false, foto: false, destacar: false });
@@ -292,17 +305,66 @@ export function ProfileForm({ defaults, catalogs, countries, regions, cities, in
       window.setTimeout(() => document.getElementById("sec-foto")?.scrollIntoView({ block: "center" }), 0);
       return;
     }
-    // After a rejection, sending locks the profile until it is reviewed again: ask first, so a half-corrected profile is not sent by mistake.
-    // Tras un rechazo, enviar bloquea el perfil hasta que se revise de nuevo: se pregunta antes, para no enviar a medias por error.
+    if (submitter?.getAttribute("value") === "submit") {
+      void checkThenSend(event.currentTarget, submitter, false);
+      return;
+    }
+    void sendForm(event.currentTarget, submitter);
+  }
+
+  // The last step before the server. After a rejection, sending locks the profile until it is reviewed again: ask first, so a half-corrected profile is not sent by mistake.
+  // El último paso antes del servidor. Tras un rechazo, enviar bloquea el perfil hasta que se revise de nuevo: se pregunta antes, para no enviar a medias por error.
+  async function sendForm(form: HTMLFormElement, submitter: HTMLElement | null) {
     if (submitter?.getAttribute("value") === "submit" && lastRejection && !window.confirm("¿Ya corregiste todo lo que te pedimos? Después de enviar no podés cambiar nada hasta que lo revisemos.")) return;
-    const data = new FormData(event.currentTarget, submitter);
+    const data = new FormData(form, submitter);
     setDirty(false);
     startTransition(() => action(data));
   }
 
+  // "Enviar a revisión": first look for words that usually get a profile rejected in the headline, "about me" and each therapy description.
+  // If there are some, nothing is sent yet: the person chooses "Corregir" or "Enviar igual" (they only flag the review, they never block it).
+  // "Enviar a revisión": primero busca palabras que suelen hacer rechazar un perfil en la frase de presentación, "sobre mí" y la descripción de cada terapia.
+  // Si hay, todavía no se envía nada: la persona elige "Corregir" o "Enviar igual" (solo marcan la revisión, nunca la bloquean).
+  async function checkThenSend(form: HTMLFormElement, submitter: HTMLElement, skipCheck: boolean) {
+    if (!skipCheck) {
+      const texts = collectCheckedTexts(new FormData(form));
+      if (texts.length > 0) {
+        setTermsChecking(true);
+        let result: CheckTermsResult = CHECK_FAILED;
+        try { result = await checkGuarded(texts); } catch { /* the check only advises / el chequeo solo avisa */ }
+        setTermsChecking(false);
+        if (result.status === "ok" && result.flagged.length > 0) {
+          setTermsWarning(result.flagged);
+          return;
+        }
+      }
+    }
+    setTermsWarning(null);
+    // window.confirm freezes the page: let React repaint the button first, or it stays on "Revisando…" behind the dialog.
+    // window.confirm congela la página: se deja que React repinte el botón antes, o queda en "Revisando…" detrás del cuadro.
+    await new Promise<void>((resolve) => window.setTimeout(resolve, 0));
+    await sendForm(form, submitter);
+  }
+
+  function handleFixTerms() {
+    const first = termsWarning?.[0]?.field;
+    setTermsWarning(null);
+    if (!first) return;
+    if (first === "headline" || first === "about") setSectionOpen("destacar", true);
+    const slot = /^description_(\d+)$/.exec(first)?.[1];
+    if (slot !== undefined) { setSectionOpen("terapias", true); setSlotOpen(Number(slot), true); }
+    window.setTimeout(() => document.getElementById(first)?.focus(), 0);
+  }
+
+  function handleSendAnyway() {
+    const form = formEl.current;
+    const button = document.getElementById("btn-submit-review");
+    if (form && button) void checkThenSend(form, button, true);
+  }
+
   return (
     <form ref={formRef} onSubmit={handleSubmit}
-      onChange={(event) => { setDirty(true); const form = event.currentTarget; window.setTimeout(() => checkMissing(form), 0); }}
+      onChange={(event) => { setDirty(true); setTermsWarning(null); const form = event.currentTarget; window.setTimeout(() => checkMissing(form), 0); }}
       className="mt-6 grid gap-6" noValidate>
       {lastRejection && (
         <p role="note" className="rounded-lg border border-aviso-borde bg-aviso-fondo p-3 text-sm text-aviso-texto">
@@ -563,6 +625,19 @@ export function ProfileForm({ defaults, catalogs, countries, regions, cities, in
             Tenés cambios sin enviar. Seguí corrigiendo todo lo que quieras y, cuando termines, apretá «Enviar a revisión». Si salís de esta pantalla antes, se pierden.
           </p>
         )}
+        {termsWarning !== null && (
+          <div role="alert" className="grid gap-2 rounded-lg border border-aviso-borde bg-aviso-fondo p-3 text-sm text-aviso-texto">
+            <p className="font-medium">Antes de enviar: encontramos palabras que suelen hacer rechazar un perfil, porque suenan a promesa de cura o de tratamiento de enfermedades.</p>
+            <ul className="list-disc pl-5">
+              {termsWarning.map((item) => <li key={item.field}>{fieldLabel(item.field)}: {item.terms.join(", ")}</li>)}
+            </ul>
+            <p>Podés corregirlas o enviar igual: una persona lo revisa y puede pedirte cambios.</p>
+            <div className="grid grid-cols-2 gap-2">
+              <button type="button" onClick={handleFixTerms} className={PRIMARY}>Corregir</button>
+              <button type="button" onClick={handleSendAnyway} disabled={pending || termsChecking} className={SECONDARY}>Enviar igual</button>
+            </div>
+          </div>
+        )}
         <div className="grid grid-cols-2 gap-3">
           <button type="submit" name="intent" value="save" disabled={pending}
             className={SECONDARY}>
@@ -572,9 +647,9 @@ export function ProfileForm({ defaults, catalogs, countries, regions, cities, in
             className={SECONDARY}>
             {pending ? "Guardando…" : "Guardar y volver"}
           </button>
-          <button type="submit" name="intent" value="submit" disabled={pending}
+          <button id="btn-submit-review" type="submit" name="intent" value="submit" disabled={pending || termsChecking}
             className={`col-span-2 ${PRIMARY}`}>
-            {pending ? "Enviando…" : "Enviar a revisión"}
+            {pending ? "Enviando…" : termsChecking ? "Revisando…" : "Enviar a revisión"}
           </button>
           {/* the preview shows what is SAVED: it is off while there is something unsaved or a picture waiting to be uploaded / la vista previa muestra lo GUARDADO: está apagada mientras haya algo sin guardar o una imagen sin subir */}
           {dirty || state.status === "error" || photoChoosing || pending ? (
