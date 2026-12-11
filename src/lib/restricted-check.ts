@@ -35,3 +35,14 @@ export function fieldLabel(field: string): string {
   const index = /^description_(\d+)$/.exec(field)?.[1];
   return index === undefined ? field : `Descripción de la terapia ${Number(index) + 1}`;
 }
+
+/**
+ * The form data to send, with the button that was pressed written in by hand. new FormData(form, submitter) leaves the button out when it is
+ * disabled, and the send button is disabled while the check runs: without this the server read "no intent" and only saved the draft.
+ * Los datos del formulario a enviar, con el botón apretado escrito a mano. new FormData(form, submitter) deja afuera el botón si está
+ * deshabilitado, y el botón de enviar se deshabilita mientras corre el chequeo: sin esto el servidor leía "sin intención" y solo guardaba el borrador.
+ */
+export function withIntent(form: FormData, intent: string | null): FormData {
+  if (intent !== null && intent !== "") form.set("intent", intent);
+  return form;
+}
