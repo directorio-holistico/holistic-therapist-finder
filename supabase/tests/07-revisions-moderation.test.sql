@@ -25,6 +25,8 @@ begin
     raise exception 'normalize_text is wrong: %', public.normalize_text('ÁÉÍÓÚ Ñandú CURACIÓN');
   end if;
   if (select count(*) from public.restricted_terms where is_active) < 25 then raise exception 'starter list is missing'; end if;
+  -- the "sanación" family added on 11/12/2026 by migration / la familia "sanación" sumada el 11/12/2026 por migración
+  if (select count(*) from public.restricted_terms where is_active and term in ('sanacion', 'sanaciones', 'sanar', 'sanamos', 'sanador', 'sanadora')) <> 6 then raise exception 'the sanacion family is missing from the restricted terms'; end if;
   -- terms are stored normalized even if inserted with accents and capitals / los términos se guardan normalizados
   insert into public.restricted_terms (term) values ('  Sanación Garantizada ');
   if not exists (select 1 from public.restricted_terms where term = 'sanacion garantizada') then
@@ -162,6 +164,8 @@ begin
     raise exception 'find_restricted_terms returned %', found_terms;
   end if;
   if public.find_restricted_terms('Acompaño procesos de calma y meditación') <> '{}' then raise exception 'false positive on a clean text'; end if;
+  if public.find_restricted_terms('Hago sanaciones y soy sanadora') <> array['sanaciones', 'sanadora'] then raise exception 'the sanacion family does not flag'; end if;
+  if public.find_restricted_terms('Un espacio para sanarte con calma') <> '{}' then raise exception 'sanar must match whole words only'; end if;
   if public.find_restricted_terms('Es 100% efectivo, garantizado.') <> array['100% efectivo', 'garantizado'] then
     raise exception 'phrases with symbols are not matched';
   end if;
