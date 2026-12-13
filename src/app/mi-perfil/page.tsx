@@ -9,9 +9,11 @@ import { Suspense } from "react";
 import { requirePassword } from "@/lib/auth/password-gate";
 import { formatDate } from "@/lib/format";
 import { loadPendingDocuments } from "@/lib/legal/pending";
+import { profileUrl } from "@/lib/profile-meta";
 import { createServerSupabase } from "@/lib/supabase/server-client";
 import { AcceptanceBanner } from "./acceptance-banner";
 import { ApprovalNote } from "./approval-note";
+import { CopyLinkButton } from "./copy-link-button";
 import { DiscardDraftButton } from "./discard-draft-button";
 import { buttonClass } from "@/components/button-styles";
 
@@ -181,6 +183,13 @@ async function Account({ searchParams }: { searchParams: Promise<Record<string, 
                 <ArrowOutIcon />
                 Ver en el sitio
               </Link>
+            )}
+            {status?.code === "published" && (
+              <div className="col-span-2 mt-1">
+                <p className="text-sm text-apagado">Tu enlace público, para compartir en redes o mensajes:</p>
+                <p className="mb-2 break-all text-sm font-medium text-tinta">{profileUrl(profile.id)}</p>
+                <CopyLinkButton url={profileUrl(profile.id)} />
+              </div>
             )}
             {hasDraft && <div className="col-span-2"><DiscardDraftButton /></div>}
           </div>

@@ -6,21 +6,40 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Suspense } from "react";
+import { cache, Suspense } from "react";
 import { HealthNotice } from "@/components/health-notice";
 import { SiteHeader } from "@/components/site-header";
+import { getPublicEnv } from "@/lib/env";
 import { loadPublicProfile } from "@/lib/profile-detail";
+import { PROFILE_FALLBACK_TITLE, profileMetadata } from "@/lib/profile-meta";
 import { createAnonClient } from "@/lib/supabase/anon-client";
 import { ProfileSkeleton } from "./profile-skeleton";
 import { ProfileView } from "./profile-view";
 
-export const metadata: Metadata = { title: "Perfil del terapeuta" };
-
 type PageProps = { params: Promise<{ id: string }> };
+
+// One database read per request, shared by the share preview (metadata) and the page itself.
+// Una sola lectura de la base por pedido, compartida entre la vista previa al compartir (metadata) y la página.
+const loadProfile = cache((id: string) => loadPublicProfile(createAnonClient(), id));
+
+// Title, description and photo of each profile, so a shared link shows who it is. A missing or hidden profile gets a generic title and no indexing;
+// a database failure must not break the page head, so it falls back to the same generic title.
+// Título, descripción y foto de cada perfil, para que un enlace compartido muestre de quién es. Un perfil inexistente u oculto lleva título genérico y sin indexar;
+// una falla de la base no debe romper el encabezado de la página, por eso cae en el mismo título genérico.
+export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
+  const { id } = await params;
+  try {
+    const profile = await loadProfile(id);
+    if (!profile) return { title: PROFILE_FALLBACK_TITLE, robots: { index: false } };
+    return profileMetadata(profile, getPublicEnv().supabaseUrl);
+  } catch {
+    return { title: PROFILE_FALLBACK_TITLE };
+  }
+}
 
 async function ProfileContent({ params }: PageProps) {
   const { id } = await params;
-  const profile = await loadPublicProfile(createAnonClient(), id);
+  const profile = await loadProfile(id);
   if (!profile) notFound();
   return <ProfileView profile={profile} />;
 }
