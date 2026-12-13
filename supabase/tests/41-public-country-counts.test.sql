@@ -46,6 +46,10 @@ insert into public.therapist_profiles (id, person_id, status_id, approved_at, lo
           (select id from public.profile_statuses where code = 'unpublished'), now() - interval '10 days',
           current_setting('test.city')::integer, 'Perfil Conteo 41', 'Titular 41', 'Zona 41', 2015);
 
+-- a published profile needs at least one contact (rule of the database) / un perfil publicado necesita al menos un contacto (regla de la base)
+insert into public.profile_contacts (profile_id, contact_type_id, value, accepts_whatsapp)
+  values ('20000000-0000-0000-0000-0000000041a1', (select id from public.contact_types where code = 'phone'), '+54 351 555 7741', true);
+
 select set_config('test.base_country', coalesce((select therapist_count from public.public_country_counts where country_id = current_setting('test.country')::integer), 0)::text, true),
        set_config('test.base_total', coalesce((select sum(therapist_count) from public.public_country_counts), 0)::text, true);
 
