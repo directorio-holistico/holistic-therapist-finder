@@ -74,7 +74,7 @@ function CheckDenied {
 
 # 1) Public catalogs and views: must answer / Catalogos y vistas publicas: deben responder
 $allowed = @("currencies", "languages", "location_levels", "location_translations", "locations", "rate_audiences",
-             "service_modes", "session_formats", "therapies", "therapy_translations", "public_profile_cards", "public_profile_detail")
+             "service_modes", "session_formats", "therapies", "therapy_translations", "public_profile_cards", "public_profile_detail", "public_country_counts")
 foreach ($t in $allowed) { Check "read $t" (Get-Status "GET" "$base/${t}?select=*&limit=1") $true }
 
 # 1b) New columns of commit 33: visible to visitors through the views and as column grants; person_id stays hidden.

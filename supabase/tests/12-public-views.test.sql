@@ -101,9 +101,9 @@ begin
   if got is distinct from expected then
     raise exception 'anon column grants differ from the written list: %', (select array_agg(x) from (select unnest(got) except select unnest(expected) union all select unnest(expected) except select unnest(got)) q(x));
   end if;
-  -- table level: the 10 catalogs and the 2 views, SELECT only
+  -- table level: the 10 catalogs and the 3 views, SELECT only
   select array_agg(table_name order by table_name) into got from information_schema.role_table_grants where grantee = 'anon' and table_schema = 'public' and privilege_type = 'SELECT';
-  if got is distinct from array['currencies', 'languages', 'location_levels', 'location_translations', 'locations', 'public_profile_cards', 'public_profile_detail',
+  if got is distinct from array['currencies', 'languages', 'location_levels', 'location_translations', 'locations', 'public_country_counts', 'public_profile_cards', 'public_profile_detail',
                                 'rate_audiences', 'service_modes', 'session_formats', 'therapies', 'therapy_translations'] then
     raise exception 'anon table grants differ from the written list: %', got;
   end if;
@@ -249,7 +249,7 @@ begin
     end loop;
   end loop;
   -- views are not updatable here, so check the privileges themselves / las vistas no son actualizables: se miran los permisos
-  foreach t in array array['public_profile_cards', 'public_profile_detail'] loop
+  foreach t in array array['public_country_counts', 'public_profile_cards', 'public_profile_detail'] loop
     if has_table_privilege('anon', 'public.' || t, 'INSERT') or has_table_privilege('anon', 'public.' || t, 'UPDATE')
        or has_table_privilege('anon', 'public.' || t, 'DELETE') or has_table_privilege('anon', 'public.' || t, 'TRUNCATE') then
       raise exception 'anon can write to the view %', t;

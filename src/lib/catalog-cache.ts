@@ -5,6 +5,7 @@
 
 import { cacheLife, cacheTag } from "next/cache";
 import { listLocations, listTherapies } from "@/lib/catalogs";
+import { loadCountryCounts } from "@/lib/country-counts";
 import { createAnonClient } from "@/lib/supabase/anon-client";
 
 // Tag of the therapy list: the admin screen that adds, hides or shows a therapy expires it, so the change shows right away.
@@ -22,4 +23,12 @@ export async function getLocationOptions(parentId: number | null) {
   "use cache";
   cacheLife("hours");
   return listLocations(createAnonClient(), parentId);
+}
+
+// Published therapists per country: a fixed, general number, refreshed every few minutes (it need not be exact to the second).
+// Terapeutas publicados por país: un número general y fijo, se renueva cada pocos minutos (no hace falta que sea exacto al segundo).
+export async function getCountryCounts() {
+  "use cache";
+  cacheLife("minutes");
+  return loadCountryCounts(createAnonClient());
 }

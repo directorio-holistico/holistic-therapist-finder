@@ -6,7 +6,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
-import { getLocationOptions, getTherapies } from "@/lib/catalog-cache";
+import { getCountryCounts, getLocationOptions, getTherapies } from "@/lib/catalog-cache";
 import { groupHeading, noLocalResultsMessage, searchGroupTitle, terapeutasCount } from "@/lib/labels";
 import { recordUnmetSearch } from "@/lib/rate-limit-server";
 import { countChosenPlace, searchProfiles, splitByGroup } from "@/lib/search";
@@ -15,6 +15,7 @@ import { HealthNotice } from "@/components/health-notice";
 import { SiteHeader } from "@/components/site-header";
 import { createAnonClient } from "@/lib/supabase/anon-client";
 import { emptySearchActions } from "./empty-actions";
+import { CountryCounts } from "./country-counts";
 import { EmptyState } from "./empty-state";
 import { ProfileCard } from "./profile-card";
 import { ProfileRow } from "./profile-row";
@@ -149,6 +150,7 @@ async function Results({ query, therapyId, locationId, therapyName, zoneName }: 
           ? terapeutasCount(placeCount)
           : `${terapeutasCount(placeCount)} en ${zoneName}`;
   const emptyZone = locationId !== null && zoneName !== "" && query.page === 1 && !cards.some((card) => card.group === 1);
+  const countryCounts = await getCountryCounts();
   return (
     <section aria-labelledby="results-title" className="mt-8">
       {/* One page: every group shows ITS OWN count and the total is not repeated (it was confusing: "2" above, "1" below).
@@ -156,9 +158,12 @@ async function Results({ query, therapyId, locationId, therapyName, zoneName }: 
           Una página: cada grupo muestra SU cantidad y no se repite el total (confundía: "2" arriba, "1" abajo).
           Varias páginas: un grupo puede seguir en la siguiente, así que el título muestra el total general. */}
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 id="results-title" className={singlePage || placeCount === 0 ? "sr-only" : "font-display text-2xl font-semibold text-tinta"}>
-          {headingText}
-        </h2>
+        <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
+          <h2 id="results-title" className={singlePage || placeCount === 0 ? "sr-only" : "font-display text-2xl font-semibold text-tinta"}>
+            {headingText}
+          </h2>
+          <CountryCounts counts={countryCounts} />
+        </div>
         <ViewToggle query={query} />
       </div>
       {emptyZone && (

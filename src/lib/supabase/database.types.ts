@@ -1463,6 +1463,15 @@ export type Database = {
       }
     }
     Views: {
+      public_country_counts: {
+        Row: {
+          country_id: number | null
+          country_iso: string | null
+          country_name: string | null
+          therapist_count: number | null
+        }
+        Relationships: []
+      }
       public_profile_cards: {
         Row: {
           approved_at: string | null
