@@ -35,7 +35,14 @@ export default function SearchPage({ searchParams }: { searchParams: RawParams }
     <>
     <SiteHeader />
     <main className="mx-auto w-full max-w-4xl px-4 py-8">
-      <h1 className="font-display text-4xl font-semibold text-tinta">Buscar terapeutas</h1>
+      {/* Title row: the country counts are general information (fixed totals), so they sit with the title, above the filters, and never read as a breakdown of the results.
+          Fila del título: los totales por país son información general (fijos), por eso van con el título, arriba de los filtros, y nunca se leen como desglose de los resultados. */}
+      <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
+        <h1 className="font-display text-4xl font-semibold text-tinta">Buscar terapeutas</h1>
+        <Suspense fallback={<div className="h-6" aria-hidden="true" />}>
+          <CountryCountsLoader />
+        </Suspense>
+      </div>
       <Suspense fallback={<SearchSkeleton />}>
         <SearchContent searchParams={searchParams} />
       </Suspense>
@@ -43,6 +50,11 @@ export default function SearchPage({ searchParams }: { searchParams: RawParams }
     </main>
     </>
   );
+}
+
+// Reads the (cached) counts inside Suspense: a failure or an empty list draws nothing. / Lee los totales (con caché) dentro de Suspense: una falla o una lista vacía no dibuja nada.
+async function CountryCountsLoader() {
+  return <CountryCounts counts={await getCountryCounts()} />;
 }
 
 async function SearchContent({ searchParams }: { searchParams: RawParams }) {
@@ -150,7 +162,6 @@ async function Results({ query, therapyId, locationId, therapyName, zoneName }: 
           ? terapeutasCount(placeCount)
           : `${terapeutasCount(placeCount)} en ${zoneName}`;
   const emptyZone = locationId !== null && zoneName !== "" && query.page === 1 && !cards.some((card) => card.group === 1);
-  const countryCounts = await getCountryCounts();
   return (
     <section aria-labelledby="results-title" className="mt-8">
       {/* One page: every group shows ITS OWN count and the total is not repeated (it was confusing: "2" above, "1" below).
@@ -158,12 +169,9 @@ async function Results({ query, therapyId, locationId, therapyName, zoneName }: 
           Una página: cada grupo muestra SU cantidad y no se repite el total (confundía: "2" arriba, "1" abajo).
           Varias páginas: un grupo puede seguir en la siguiente, así que el título muestra el total general. */}
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
-          <h2 id="results-title" className={singlePage || placeCount === 0 ? "sr-only" : "font-display text-2xl font-semibold text-tinta"}>
-            {headingText}
-          </h2>
-          <CountryCounts counts={countryCounts} />
-        </div>
+        <h2 id="results-title" className={singlePage || placeCount === 0 ? "sr-only" : "font-display text-2xl font-semibold text-tinta"}>
+          {headingText}
+        </h2>
         <ViewToggle query={query} />
       </div>
       {emptyZone && (
