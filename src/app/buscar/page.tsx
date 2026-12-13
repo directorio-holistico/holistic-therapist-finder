@@ -5,6 +5,7 @@
 
 import type { Metadata } from "next";
 import Link from "next/link";
+import { connection } from "next/server";
 import { Suspense } from "react";
 import { getCountryCounts, getLocationOptions, getTherapies } from "@/lib/catalog-cache";
 import { groupHeading, noLocalResultsMessage, searchGroupTitle, terapeutasCount } from "@/lib/labels";
@@ -52,8 +53,12 @@ export default function SearchPage({ searchParams }: { searchParams: RawParams }
   );
 }
 
-// Reads the (cached) counts inside Suspense: a failure or an empty list draws nothing. / Lee los totales (con caché) dentro de Suspense: una falla o una lista vacía no dibuja nada.
+// Reads the (cached) counts inside Suspense: a failure or an empty list draws nothing. `connection()` makes it run per request, never at
+// build time, so a build needs neither the database nor its keys (the CI builds without them).
+// Lee los totales (con caché) dentro de Suspense: una falla o una lista vacía no dibuja nada. `connection()` lo hace correr por pedido y
+// nunca al compilar, así el build no necesita la base ni sus claves (el CI compila sin ellas).
 async function CountryCountsLoader() {
+  await connection();
   return <CountryCounts counts={await getCountryCounts()} />;
 }
 

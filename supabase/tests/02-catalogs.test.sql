@@ -27,7 +27,7 @@ declare
   allowed text[] := array[
     'languages', 'currencies', 'service_modes', 'session_formats', 'rate_audiences',
     'location_levels', 'therapies', 'therapy_translations', 'locations', 'location_translations',
-    'public_profile_cards', 'public_profile_detail'];  -- the 2 public views (commit 19) / las 2 vistas públicas
+    'public_profile_cards', 'public_profile_detail', 'public_country_counts'];  -- the 3 public views / las 3 vistas públicas
   r record;
 begin
   for r in
