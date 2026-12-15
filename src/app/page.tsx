@@ -35,9 +35,12 @@ export default function Home() {
               Buscar terapeuta
             </Link>
             <Link href="/ingresar" className="inline-flex min-h-12 items-center px-2 font-medium text-tinta underline">
-              Soy terapeuta: ingresar
+              Soy terapeuta: sumarme o ingresar
             </Link>
           </div>
+          <p className="mt-4 max-w-xl text-base text-apagado max-sm:order-1">
+            Sumarte es gratis. Para armar tu perfil tené a mano tus terapias, dónde atendés y un medio de contacto. Revisamos cada perfil antes de publicarlo.
+          </p>
           <HealthNotice className="mt-12 max-w-2xl max-sm:order-2" />
         </div>
       </main>

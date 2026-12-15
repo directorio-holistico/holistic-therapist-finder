@@ -37,6 +37,17 @@ export default function RegisterPage() {
       <p className="mt-2 text-apagado">
         Es gratis. Tu perfil se publica recién después de que lo revisemos.
       </p>
+      <section aria-labelledby="alta-need" className="mt-4 rounded-xl border border-campo bg-superficie p-4">
+        <h2 id="alta-need" className="font-medium text-tinta">Para enviar tu perfil vas a necesitar</h2>
+        <ul className="mt-2 list-disc space-y-1 pl-5 text-apagado">
+          <li>El nombre con el que querés que te encuentren.</li>
+          <li>Dónde atendés (país, región y ciudad).</li>
+          <li>Al menos una terapia, indicando cómo atendés: presencial o a distancia, individual o grupal.</li>
+          <li>Los idiomas en los que atendés.</li>
+          <li>Al menos un medio de contacto: teléfono, mail, red social o web.</li>
+        </ul>
+        <p className="mt-2 text-sm text-apagado">La foto, «sobre mí», la descripción de cada terapia y las tarifas son opcionales. Podés guardar un borrador y seguir después.</p>
+      </section>
       <div className="mt-4"><LegalReviewNotice /></div>
       <Suspense fallback={<p className="mt-4 text-apagado">Cargando…</p>}>
         <Gate />
