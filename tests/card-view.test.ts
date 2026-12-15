@@ -43,6 +43,7 @@ describe("flagSrc", () => {
     expect(flagSrc("es")).toBe("/flags/es.svg");
     expect(flagSrc("cl")).toBe("/flags/cl.svg");
     expect(flagSrc("uy")).toBe("/flags/uy.svg");
+    expect(flagSrc("co")).toBe("/flags/co.svg");
   });
   it("returns null when there is no flag, instead of building a path", () => {
     expect(flagSrc("BR")).toBeNull();
