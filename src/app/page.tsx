@@ -34,7 +34,10 @@ export default function Home() {
             >
               Buscar terapeuta
             </Link>
-            <Link href="/ingresar" className="inline-flex min-h-12 items-center px-2 font-medium text-tinta underline">
+            <Link
+              href="/ingresar"
+              className="inline-flex min-h-12 items-center rounded-full border border-tinta px-7 text-base font-semibold text-tinta hover:bg-superficie focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-acento"
+            >
               Soy terapeuta: sumarme o ingresar
             </Link>
           </div>
