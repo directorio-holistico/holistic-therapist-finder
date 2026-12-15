@@ -81,8 +81,8 @@ begin
   if (select count(*) from public.therapy_translations where name = 'Activa __') <> 1 then
     raise exception 'anon cannot read the translation of an active therapy';
   end if;
-  if (select count(*) from public.currencies) <> 6 then
-    raise exception 'anon should see the 6 currencies';
+  if (select count(*) from public.currencies) <> 7 then
+    raise exception 'anon should see the 7 currencies';
   end if;
 end
 $$;
