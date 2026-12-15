@@ -38,7 +38,7 @@ export default function Home() {
               href="/ingresar"
               className="inline-flex min-h-12 items-center rounded-full border border-tinta px-7 text-base font-semibold text-tinta hover:bg-superficie focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-acento"
             >
-              Soy terapeuta: sumarme o ingresar
+              Soy terapeuta
             </Link>
           </div>
           <p className="mt-4 max-w-xl text-base text-apagado max-sm:order-1">
