@@ -67,6 +67,9 @@ begin
   -- added on 13/12/2026 (versioned migration): active, with its Spanish name, visible to visitors
   -- agregada el 13/12/2026 (migración versionada): activa, con su nombre, visible para los visitantes
   if (select count(*) from public.therapies t join public.therapy_translations tt on tt.therapy_id = t.id where t.code = 'deep_transformation_processes' and tt.name = 'Procesos de transformación profunda') <> 1 then raise exception 'anon cannot see the active therapy Procesos de transformación profunda'; end if;
+  -- added on 15/12/2026 (versioned migration): active, with their Spanish names, visible to visitors
+  -- agregadas el 15/12/2026 (migración versionada): activas, con sus nombres, visibles para los visitantes
+  if (select count(*) from public.therapies t join public.therapy_translations tt on tt.therapy_id = t.id where (t.code, tt.name) in (('egyptian_pendulums', 'Péndulos egipcios'), ('radionic_tables', 'Mesas radiónicas'), ('tameana', 'Tameana'), ('psychology', 'Psicología'))) <> 4 then raise exception 'anon cannot see the four therapies added on 15/12/2026'; end if;
   if (select count(*) from public.therapy_translations where name in ('Masaje tailandés / Masaje Thai', 'Masaje con calor y elementos', 'Ventosas y moxibustión / Cupping', 'Shiatsu', 'Masajes Terapéuticos', 'Reflexología')) <> 6 then raise exception 'anon cannot see the massage therapies'; end if;
   -- reactivated on 19/11/2026 (Acupuntura, Homeopatía, Fitoterapia) and added the same day (Terapia vibracional, Facilitador de procesos sociales)
   -- reactivadas el 19/11/2026 (Acupuntura, Homeopatía, Fitoterapia) y agregadas ese día (Terapia vibracional, Facilitador de procesos sociales)
