@@ -27,6 +27,11 @@ import { ViewToggle } from "./view-toggle";
 export const metadata: Metadata = {
   title: "Buscar terapeutas",
   description: "Mirá todos los terapeutas holísticos o filtrá por terapia, zona y modo de atención.",
+  // Filter page: search engines must not index every combination of filters, but they may follow the profile links on it.
+  // It is NOT blocked in robots.txt: a crawler that cannot open the page would never read this "noindex".
+  // Página de filtros: los buscadores no deben indexar cada combinación de filtros, pero sí pueden seguir los enlaces a perfiles.
+  // NO se bloquea en robots.txt: un rastreador que no puede abrir la página nunca leería este "noindex".
+  robots: { index: false, follow: true },
 };
 
 type RawParams = Promise<Record<string, string | string[] | undefined>>;
