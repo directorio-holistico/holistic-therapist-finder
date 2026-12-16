@@ -55,6 +55,7 @@ export const TERMS: LegalDocument = {
       title: "5. El perfil y su revisión",
       blocks: [
         { type: "p", text: "Ningún perfil es público sin aprobación previa. Revisamos el alta y cada cambio antes de publicarlo; los cambios de contacto también pasan por revisión." },
+        { type: "p", text: "Un perfil aprobado es una página pública del sitio: cualquier persona puede verlo y los buscadores (como Google o Bing) pueden encontrarlo y mostrarlo en sus resultados. Qué datos se muestran está detallado en la política de privacidad." },
         { type: "p", text: `Los plazos objetivo de revisión son de ${REVIEW_BUSINESS_DAYS.firstSubmission} días hábiles para un alta, ${REVIEW_BUSINESS_DAYS.change} para un cambio y ${REVIEW_BUSINESS_DAYS.priority} para una revisión prioritaria. Son objetivos, no una garantía.` },
         { type: "p", text: "Podemos rechazar un perfil, pausarlo o suspenderlo, siempre con un motivo registrado. Un perfil puede mostrar hasta " + MAX_THERAPIES_PER_PROFILE + " terapias." },
       ],
@@ -103,7 +104,7 @@ export const TERMS: LegalDocument = {
       title: "10. Denuncias y baja",
       blocks: [
         { type: "p", text: "Cualquier persona puede denunciar un perfil. Las denuncias las revisa el responsable del sitio, que puede suspender el perfil con un motivo registrado." },
-        { type: "p", text: "El terapeuta puede eliminar su perfil y su cuenta cuando quiera. Se borran sus datos, salvo lo que la política de privacidad indica que se conserva." },
+        { type: "p", text: "El terapeuta puede eliminar su perfil y su cuenta cuando quiera. Se borran sus datos, salvo lo que la política de privacidad indica que se conserva. Los buscadores pueden tardar un tiempo en actualizar sus resultados después de que el perfil deja de mostrarse; eso no depende del sitio." },
       ],
     },
     {

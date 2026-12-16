@@ -57,6 +57,7 @@ export const PRIVACY: LegalDocument = {
       blocks: [
         { type: "p", text: "Una vez aprobado tu perfil se muestran: nombre de perfil, foto, país, región y ciudad (y la zona si la cargaste), terapias con su descripción breve, frase de presentación, el texto «Sobre mí» (solo en el perfil completo), modos y formatos, idiomas, tarifas \"desde\" y tu página web. Nunca mostramos tu dirección." },
         { type: "p", text: "Tu teléfono y tu mail no aparecen en el perfil: se muestran únicamente cuando un visitante aprieta el botón para ver el contacto." },
+        { type: "p", text: "Tu perfil aprobado es una página pública del sitio. Por eso los buscadores (como Google o Bing) pueden encontrarlo y mostrar en sus resultados la información de la lista anterior. Si tu perfil se elimina o se suspende, el sitio deja de mostrarlo, pero los buscadores pueden tardar un tiempo en actualizar sus resultados y eso no depende del sitio." },
       ],
     },
     {
