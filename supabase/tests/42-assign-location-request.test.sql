@@ -64,6 +64,7 @@ begin
 end
 $$;
 reset role;
+reset session authorization;
 
 -- 2) A THERAPIST (owner of the profile) cannot execute it, and nothing changes / Un TERAPEUTA (dueño del perfil) no la ejecuta y nada cambia
 set role authenticated;
@@ -79,6 +80,7 @@ begin
 end
 $$;
 reset role;
+reset session authorization;
 do $$
 begin
   if (select resolved_at from public.location_requests where profile_id = '20000000-0000-0000-0000-0000000042a1') is not null
@@ -98,6 +100,7 @@ begin
 end
 $$;
 reset role;
+reset session authorization;
 do $$
 declare r public.location_requests%rowtype; p jsonb;
 begin
