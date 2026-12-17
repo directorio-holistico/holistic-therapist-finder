@@ -7,11 +7,14 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { z } from "zod";
 import { loadViewLookups, locationPath } from "@/lib/admin/lookups";
+import { listLocationTree } from "@/lib/catalogs";
+import { findExistingCity } from "@/lib/city-match";
 import { changedFields, contactPhone, describeRevision, decisionFacts, FIELD_NAMES, type FieldKey, type LinkKind } from "@/lib/admin/revision-view";
 import { revisionProblems, suggestedReason } from "@/lib/admin/revision-problems";
 import { requireAdmin } from "@/lib/admin/guard";
 import { pendingPhotoUrl } from "@/lib/photo-storage";
 import { formatDate, formatMoney } from "@/lib/format";
+import { AssignCityForm } from "./assign-city-form";
 import { DecisionForms } from "./decision-form";
 
 type Props = { params: Promise<{ id: string }> };
@@ -52,7 +55,7 @@ async function Detail({ params }: Props) {
     supabase.from("revision_statuses").select("code").eq("id", row.status_id).maybeSingle(),
     supabase.from("therapist_profiles").select("status_id, person_id").eq("id", row.profile_id).maybeSingle(),
     supabase.from("people").select("id").eq("auth_user_id", userId).maybeSingle(),
-    supabase.from("location_requests").select("city_name, region_id").eq("profile_id", row.profile_id).is("resolved_at", null).maybeSingle(),
+    supabase.from("location_requests").select("id, city_name, region_id").eq("profile_id", row.profile_id).is("resolved_at", null).maybeSingle(),
     loadViewLookups(supabase),
     supabase.from("app_settings").select("value").eq("key", "moderation_allow_self_approval").maybeSingle(),
   ]);
@@ -90,6 +93,11 @@ async function Detail({ params }: Props) {
   const requestRegion = request.data ? await locationPath(supabase, request.data.region_id) : null;
 
   const isPending = status.data?.code === "pending_review";
+  // Cities of the region the therapist chose, to assign one (only when there is an open request on a pending revision).
+  // Ciudades de la región que eligió el terapeuta, para asignar una (solo con pedido abierto en una revisión pendiente).
+  const requestData = request.data;
+  const cityOptions = requestData && isPending ? (await listLocationTree(supabase)).cities.filter((city) => city.parentId === requestData.region_id) : [];
+  const suggestedCity = requestData ? findExistingCity(cityOptions, requestData.city_name) : null;
   const isOwn = profile.data !== null && me.data !== null && profile.data.person_id === me.data.id;
   // The database decides (approve_revision re-checks the setting); the page only mirrors it so the button is not disabled for nothing.
   // La base decide (approve_revision vuelve a revisar el ajuste); la página solo lo refleja para no desactivar el botón en vano.
@@ -143,6 +151,7 @@ async function Detail({ params }: Props) {
         <section role="note" className="mt-4 rounded-lg border border-aviso-borde bg-aviso-fondo p-3 text-aviso-texto">
           <h2 className="font-semibold">Pidió una ciudad que no está en la lista</h2>
           <p>{request.data.city_name}{requestRegion ? ` (región: ${requestRegion})` : ""}</p>
+          {isPending && <AssignCityForm revisionId={row.id} requestId={request.data.id} options={cityOptions.map((city) => ({ id: city.id, name: city.name }))} suggestedId={suggestedCity?.id ?? null} />}
         </section>
       )}
 

@@ -1588,6 +1588,10 @@ export type Database = {
         Returns: undefined
       }
       assert_current_acceptances: { Args: never; Returns: undefined }
+      assign_location_request: {
+        Args: { p_location_id: number; p_request_id: number }
+        Returns: undefined
+      }
       check_erasure_fingerprints: {
         Args: { p_fingerprints: Json }
         Returns: number

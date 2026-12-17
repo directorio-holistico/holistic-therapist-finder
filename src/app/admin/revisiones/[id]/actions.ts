@@ -5,6 +5,7 @@
 // Aprueba o rechaza UNA revisión. La base decide quién puede (is_admin() dentro de approve_revision / reject_revision, y
 // "no podés aprobar tu propio perfil"); este código solo revisa el formulario y explica el resultado.
 
+import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { readApprovalNote } from "@/lib/admin/approval-note";
@@ -85,4 +86,33 @@ export async function rejectRevision(_previous: DecisionState, formData: FormDat
   // Rechazada: la foto pendiente se CONSERVA, así el terapeuta corrige la misma propuesta y no pierde la imagen. Se borra después:
   // cuando sube otra o la descarta, o cuando se aprueba la propuesta.
   redirect("/admin/revisiones?resultado=rechazada");
+}
+
+// ASSIGN A CITY to the pending revision of a therapist who asked for one that was not in the list. The database does everything in
+// one step (assign_location_request: admin only, city under the requested region, pending revision without a city); this code only checks the form.
+// ASIGNAR UNA CIUDAD a la revisión pendiente de quien pidió una que no estaba en la lista. La base hace todo en un paso
+// (assign_location_request: solo admin, ciudad bajo la región pedida, revisión pendiente sin ciudad); este código solo revisa el formulario.
+const numberSchema = z.coerce.number().int().positive();
+
+function explainAssign(error: { code?: string; message: string }): DecisionState {
+  console.error(`assign_location_request failed / falló assign_location_request: ${error.code ?? "unknown"}`);
+  if (error.code === "42501") return fail("No se pudo: no sos administrador.");
+  if (error.code === "55000") return fail("Ya no se puede asignar: el pedido ya estaba resuelto, o la revisión ya no está pendiente o ya tiene ciudad. Recargá la página.");
+  if (error.code === "22023") return fail("Esa ciudad no corresponde: tiene que ser una ciudad activa de la región que eligió la persona.");
+  if (error.code === "P0002") return fail("El pedido ya no existe. Recargá la página.");
+  return fail("No pudimos completar la acción. Probá de nuevo en unos minutos.");
+}
+
+export async function assignCity(_previous: DecisionState, formData: FormData): Promise<DecisionState> {
+  const { supabase } = await requireAdmin();
+  const revisionId = idSchema.safeParse(formData.get("revisionId"));
+  const requestId = numberSchema.safeParse(formData.get("requestId"));
+  if (!revisionId.success || !requestId.success) return fail("Pedido inválido.");
+  const locationId = numberSchema.safeParse(formData.get("locationId"));
+  if (!locationId.success) return fail("Elegí una ciudad de la lista.");
+
+  const result = await supabase.rpc("assign_location_request", { p_request_id: requestId.data, p_location_id: locationId.data });
+  if (result.error) return explainAssign(result.error);
+  revalidatePath(`/admin/revisiones/${revisionId.data}`);
+  redirect(`/admin/revisiones/${revisionId.data}`);
 }
