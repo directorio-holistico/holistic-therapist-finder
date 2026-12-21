@@ -7,12 +7,14 @@ import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { requirePassword } from "@/lib/auth/password-gate";
+import { loadContactRevealStats } from "@/lib/contact-reveals";
 import { formatDate } from "@/lib/format";
 import { loadPendingDocuments } from "@/lib/legal/pending";
 import { profileUrl } from "@/lib/profile-meta";
 import { createServerSupabase } from "@/lib/supabase/server-client";
 import { AcceptanceBanner } from "./acceptance-banner";
 import { ApprovalNote } from "./approval-note";
+import { ContactStats } from "./contact-stats";
 import { CopyLinkButton } from "./copy-link-button";
 import { DiscardDraftButton } from "./discard-draft-button";
 import { buttonClass } from "@/components/button-styles";
@@ -129,6 +131,7 @@ async function Account({ searchParams }: { searchParams: Promise<Record<string, 
   const revisionCode = person && profile ? await latestRevisionCode(supabase, profile.id) : null;
   const hasDraft = revisionCode === "draft";
   const approvalNote = person && profile ? await latestApprovalNote(supabase, profile.id) : null;
+  const revealStats = person && profile ? await loadContactRevealStats(supabase) : null;
 
   return (
     <>
@@ -193,6 +196,8 @@ async function Account({ searchParams }: { searchParams: Promise<Record<string, 
             )}
             {hasDraft && <div className="col-span-2"><DiscardDraftButton /></div>}
           </div>
+          {/* Only for a published profile, or one that already has history (a paused profile keeps its numbers). / Solo con perfil publicado o con historial (un perfil pausado conserva sus números). */}
+          {revealStats && (status?.code === "published" || revealStats.total > 0) && <ContactStats stats={revealStats} />}
         </>
       )}
       {!adminOnly && person && profile && approvalNote && <ApprovalNote revisionId={approvalNote.id} text={approvalNote.text} />}

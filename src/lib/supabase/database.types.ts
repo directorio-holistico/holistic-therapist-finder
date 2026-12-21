@@ -1649,6 +1649,14 @@ export type Database = {
         Returns: boolean
       }
       match_restricted_terms: { Args: { p_text: string }; Returns: string[] }
+      my_contact_reveals: {
+        Args: never
+        Returns: {
+          last_30_days: number
+          since: string
+          total: number
+        }[]
+      }
       my_pending_documents: { Args: never; Returns: string[] }
       normalize_text: { Args: { t: string }; Returns: string }
       parse_fingerprints: {
