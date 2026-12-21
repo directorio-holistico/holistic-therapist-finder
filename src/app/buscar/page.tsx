@@ -10,7 +10,7 @@ import { Suspense } from "react";
 import { getCountryCounts, getLocationOptions, getTherapies } from "@/lib/catalog-cache";
 import { groupHeading, noLocalResultsMessage, searchGroupTitle, terapeutasCount } from "@/lib/labels";
 import { recordUnmetSearch } from "@/lib/rate-limit-server";
-import { countChosenPlace, searchProfiles, splitByGroup } from "@/lib/search";
+import { countChosenPlace, searchProfiles, searchProfilesByName, splitByGroup } from "@/lib/search";
 import { PAGE_SIZE, buildSearchHref, locationIdOf, parseSearchQuery } from "@/lib/search-query";
 import { HealthNotice } from "@/components/health-notice";
 import { SiteHeader } from "@/components/site-header";
@@ -20,6 +20,7 @@ import { CountryCounts } from "./country-counts";
 import { EmptyState } from "./empty-state";
 import { ProfileCard } from "./profile-card";
 import { ProfileRow } from "./profile-row";
+import { NameSearch } from "./name-search";
 import { SearchForm } from "./search-form";
 import { SearchSkeleton } from "./search-skeleton";
 import { ViewToggle } from "./view-toggle";
@@ -70,6 +71,18 @@ async function CountryCountsLoader() {
 async function SearchContent({ searchParams }: { searchParams: RawParams }) {
   const parsed = parseSearchQuery(await searchParams);
 
+  // A name search ignores the filters, so their lists are not even read. / La búsqueda por nombre ignora los filtros, así que ni se leen sus listas.
+  if (parsed.name !== undefined) {
+    return (
+      <>
+        <div className="mt-4">
+          <NameSearch query={parsed} />
+        </div>
+        <NameResults query={parsed} name={parsed.name} />
+      </>
+    );
+  }
+
   const [therapies, countries] = await Promise.all([getTherapies(), getLocationOptions(null)]);
   const regions = parsed.countryId !== null ? await getLocationOptions(parsed.countryId) : [];
   // Cities hang under a region, so the city list only exists once a region is chosen.
@@ -97,10 +110,85 @@ async function SearchContent({ searchParams }: { searchParams: RawParams }) {
   return (
     <>
       <div className="mt-4">
+        <NameSearch query={query} />
+      </div>
+      <div className="mt-4">
         <SearchForm therapies={therapies} countries={countries} regions={regions} cities={cities} query={query} />
       </div>
       <Results query={query} therapyId={query.therapyId} locationId={locationId} therapyName={therapies.find((o) => o.id === query.therapyId)?.name ?? ""} zoneName={zoneName} />
     </>
+  );
+}
+
+// Results of a search by name: one list (every result is group 1), no unmet-demand log, and a link back to the filters.
+// Resultados de una búsqueda por nombre: una sola lista (todo es grupo 1), sin registro de demanda no cubierta y con un enlace para volver a los filtros.
+async function NameResults({ query, name }: { query: ReturnType<typeof parseSearchQuery>; name: string }) {
+  const { cards, total } = await searchProfilesByName(createAnonClient(), { name, page: query.page });
+  const backHref = query.view === "list" ? "/buscar?vista=lista" : "/buscar";
+
+  if (cards.length === 0) {
+    if (query.page === 1) {
+      return (
+        <EmptyState title="Sin resultados" actions={[{ label: "Ver todos los terapeutas", href: backHref }]}>
+          <p>No encontramos terapeutas con ese nombre. Revisá cómo está escrito o probá con menos letras.</p>
+        </EmptyState>
+      );
+    }
+    return (
+      <section aria-labelledby="results-title" className="mt-8">
+        <h2 id="results-title" className="font-display text-2xl font-semibold text-tinta">No hay más resultados</h2>
+        <p className="mt-2">
+          <Link className="underline" href={buildSearchHref(query, 1)}>Volver a la primera página</Link>
+        </p>
+      </section>
+    );
+  }
+
+  const lastPage = Math.max(1, Math.ceil(total / PAGE_SIZE));
+  return (
+    <section aria-labelledby="results-title" className="mt-8">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 id="results-title" className="font-display text-2xl font-semibold text-tinta">
+            {terapeutasCount(total)} con «{name}»
+          </h2>
+          <p className="mt-1 text-sm">
+            <Link className="underline" href={backHref}>Quitar el nombre y volver a los filtros</Link>
+          </p>
+        </div>
+        <ViewToggle query={query} />
+      </div>
+      {query.view === "list" ? (
+        <ul className="mt-6 grid gap-3 md:grid-cols-2">
+          {cards.map((card) => (
+            <li key={card.profileId}>
+              <ProfileRow card={card} />
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <div className="mt-6 grid gap-4 sm:grid-cols-2">
+          {cards.map((card) => (
+            <ProfileCard key={card.profileId} card={card} />
+          ))}
+        </div>
+      )}
+      {lastPage > 1 && (
+        <nav aria-label="Páginas de resultados" className="mt-8 flex items-center justify-between text-tinta">
+          {query.page > 1 ? (
+            <Link className="underline" href={buildSearchHref(query, query.page - 1)}>Anterior</Link>
+          ) : (
+            <span />
+          )}
+          <span className="text-sm">Página {query.page} de {lastPage}</span>
+          {query.page < lastPage ? (
+            <Link className="underline" href={buildSearchHref(query, query.page + 1)}>Siguiente</Link>
+          ) : (
+            <span />
+          )}
+        </nav>
+      )}
+    </section>
   );
 }
 

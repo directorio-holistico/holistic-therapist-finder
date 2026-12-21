@@ -167,6 +167,23 @@ export async function searchProfiles(client: Client, input: SearchInput): Promis
   return { cards, total };
 }
 
+// Search by profile name (2-80 characters, checked again by the database function search_profiles_by_name). Nothing is recorded.
+// Búsqueda por nombre de perfil (2-80 caracteres, que la función de base search_profiles_by_name vuelve a comprobar). No se registra nada.
+export type NameSearchInput = { name: string; page: number };
+
+export async function searchProfilesByName(client: Client, input: NameSearchInput): Promise<SearchPage> {
+  const { data, error } = await client.rpc("search_profiles_by_name", {
+    p_name: input.name,
+    p_limit: PAGE_SIZE,
+    p_offset: (input.page - 1) * PAGE_SIZE,
+  });
+  if (error) throw new Error(`Name search failed / La búsqueda por nombre falló: ${error.message}`);
+  const rows: SearchRow[] = data ?? [];
+  const cards = rows.map((row) => toCard(row)).filter((card): card is SearchCard => card !== null);
+  const total = rows.length > 0 ? Number(rows[0]?.total_count ?? rows.length) : 0;
+  return { cards, total };
+}
+
 // Group 1 is the chosen place and comes first, so it is complete as soon as a page shows a card of another group or runs out of cards.
 // El grupo 1 es el lugar elegido y va primero, así que está completo apenas una página muestra una tarjeta de otro grupo o se queda sin tarjetas.
 export function chosenPlaceTally(cards: readonly SearchCard[]): { count: number; done: boolean } {

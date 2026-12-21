@@ -19,6 +19,9 @@ export type SearchQuery = {
   // "list" = compact rows; absent = cards (the default). Not a filter: it never changes who is found.
   // "list" = filas compactas; ausente = tarjetas (lo normal). No es un filtro: nunca cambia a quién se encuentra.
   view?: "list";
+  // Name typed in the "Buscar por nombre" box (2-80 characters, single spaces). When present, the page searches by name and ignores the filters.
+  // Nombre escrito en "Buscar por nombre" (2-80 caracteres, espacios simples). Si está, la página busca por nombre e ignora los filtros.
+  name?: string;
 };
 
 type RawParams = Record<string, string | string[] | undefined>;
@@ -26,6 +29,14 @@ type RawParams = Record<string, string | string[] | undefined>;
 const idSchema = z.coerce.number().int().positive().max(2147483647);
 const modeSchema = z.enum(["in_person", "remote"]);
 const pageSchema = z.coerce.number().int().min(1).max(MAX_PAGE);
+// Same limits as the database function search_profiles_by_name: 2 to 80 characters after trimming and collapsing spaces.
+// Los mismos límites que la función de base search_profiles_by_name: 2 a 80 caracteres sin espacios de más.
+export const NAME_MIN_LENGTH = 2;
+export const NAME_MAX_LENGTH = 80;
+const nameSchema = z
+  .string()
+  .transform((text) => text.trim().replace(/\s+/g, " "))
+  .pipe(z.string().min(NAME_MIN_LENGTH).max(NAME_MAX_LENGTH));
 
 function first(value: string | string[] | undefined): string | undefined {
   return Array.isArray(value) ? value[0] : value;
@@ -54,6 +65,7 @@ function modeOf(value: string | string[] | undefined): ServiceModeCode | null {
 
 export function parseSearchQuery(raw: RawParams): SearchQuery {
   const page = pageSchema.safeParse(first(raw.page)?.trim());
+  const name = nameSchema.safeParse(first(raw.q) ?? "");
   return {
     therapyId: optionalId(raw.therapy),
     countryId: optionalId(raw.country),
@@ -62,6 +74,7 @@ export function parseSearchQuery(raw: RawParams): SearchQuery {
     serviceMode: modeOf(raw.mode),
     page: page.success ? page.data : 1,
     ...(first(raw.vista)?.trim() === "lista" ? { view: "list" as const } : {}),
+    ...(name.success ? { name: name.data } : {}),
   };
 }
 
@@ -73,6 +86,7 @@ export function locationIdOf(query: SearchQuery): number | null {
 // The filters of a search as address parameters (no page, no view). / Los filtros de una búsqueda como parámetros de la dirección (sin página ni vista).
 function filterParams(query: SearchQuery): URLSearchParams {
   const params = new URLSearchParams();
+  if (query.name) params.set("q", query.name);
   if (query.therapyId !== null) params.set("therapy", String(query.therapyId));
   if (query.countryId !== null) params.set("country", String(query.countryId));
   if (query.regionId !== null) params.set("region", String(query.regionId));

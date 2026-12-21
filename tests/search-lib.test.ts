@@ -4,7 +4,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { formatDate, formatMoney } from "../src/lib/format";
 import { joinWithY, labelRateAudience, labelServiceMode } from "../src/lib/labels";
-import { chosenPlaceTally, orderTherapies, orderTherapyItems, parseRatesFrom, searchProfiles, splitByGroup, toCard, type SearchCard } from "../src/lib/search";
+import { chosenPlaceTally, orderTherapies, orderTherapyItems, parseRatesFrom, searchProfiles, searchProfilesByName, splitByGroup, toCard, type SearchCard } from "../src/lib/search";
 import { MAX_PAGE, PAGE_SIZE, buildSearchHref, filtersKeyOf, filtersKeyOfHref, hrefFromFormValues, locationIdOf, parseSearchQuery, withView } from "../src/lib/search-query";
 
 describe("parseSearchQuery", () => {
@@ -287,5 +287,55 @@ describe("the list view", () => {
   it("does not count as a filter, so switching the view never rebuilds the form", () => {
     expect(filtersKeyOf(parseSearchQuery({ therapy: "5", vista: "lista" }))).toBe(filtersKeyOf(parseSearchQuery({ therapy: "5" })));
     expect(filtersKeyOfHref("/buscar?therapy=5&vista=lista")).toBe(filtersKeyOfHref("/buscar?therapy=5"));
+  });
+});
+
+describe("search by name", () => {
+  it("reads the name: trims, collapses spaces, and ignores anything shorter than 2 or longer than 80 characters", () => {
+    expect(parseSearchQuery({ q: "  Lucía   Ferrante " }).name).toBe("Lucía Ferrante");
+    expect(parseSearchQuery({ q: "ab" }).name).toBe("ab");
+    expect(parseSearchQuery({ q: "a" })).not.toHaveProperty("name");
+    expect(parseSearchQuery({ q: "   " })).not.toHaveProperty("name");
+    expect(parseSearchQuery({ q: "a".repeat(80) }).name).toBe("a".repeat(80));
+    expect(parseSearchQuery({ q: "a".repeat(81) })).not.toHaveProperty("name");
+    expect(parseSearchQuery({ q: ["Ana", "Beto"] }).name).toBe("Ana");
+    expect(parseSearchQuery({})).not.toHaveProperty("name");
+  });
+
+  it("keeps the name in the links of the page, the view and the form key", () => {
+    const query = parseSearchQuery({ q: "lucía", vista: "lista", page: "2" });
+    expect(buildSearchHref(query, 2)).toBe("/buscar?q=luc%C3%ADa&vista=lista&page=2");
+    expect(buildSearchHref(withView(query, false), 1)).toBe("/buscar?q=luc%C3%ADa");
+    expect(filtersKeyOf(query)).toBe("/buscar?q=luc%C3%ADa");
+  });
+
+  it("drops the name when the filters form changes (a name search ignores the filters)", () => {
+    expect(hrefFromFormValues([["q", "lucia"], ["therapy", "5"]], "therapy")).toBe("/buscar?therapy=5");
+  });
+
+  it("sends the name, the page size and the offset to the database function", async () => {
+    const rpc = vi.fn().mockResolvedValue({ data: [], error: null });
+    const result = await searchProfilesByName({ rpc } as never, { name: "Lucía Ferrante", page: 3 });
+    expect(rpc).toHaveBeenCalledWith("search_profiles_by_name", { p_name: "Lucía Ferrante", p_limit: PAGE_SIZE, p_offset: 2 * PAGE_SIZE });
+    expect(result).toEqual({ cards: [], total: 0 });
+  });
+
+  it("turns the rows into cards and reads the total", async () => {
+    const rpc = vi.fn().mockResolvedValue({
+      data: [
+        { result_group: 1, total_count: 2, profile_id: "p1", display_name: "Lucía Ferrante", city_name: "Córdoba", country_name: "Argentina", country_iso: "ar", therapy_ids: [1], therapy_names: ["Reiki"] },
+        { result_group: 1, total_count: 2, profile_id: "p2", display_name: "Luciano Pérez", region_name: "Mendoza", country_name: "Argentina", therapy_ids: [2], therapy_names: ["Yoga"] },
+      ],
+      error: null,
+    });
+    const result = await searchProfilesByName({ rpc } as never, { name: "lucia", page: 1 });
+    expect(result.total).toBe(2);
+    expect(result.cards.map((card) => card.displayName)).toEqual(["Lucía Ferrante", "Luciano Pérez"]);
+    expect(result.cards[0]).toMatchObject({ profileId: "p1", group: 1, place: "Córdoba, Argentina", countryIso: "AR", therapies: ["Reiki"] });
+  });
+
+  it("fails with a clear message when the database fails", async () => {
+    const rpc = vi.fn().mockResolvedValue({ data: null, error: { message: "boom" } });
+    await expect(searchProfilesByName({ rpc } as never, { name: "lucia", page: 1 })).rejects.toThrow(/La búsqueda por nombre falló: boom/);
   });
 });

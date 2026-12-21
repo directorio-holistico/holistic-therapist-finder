@@ -1758,6 +1758,36 @@ export type Database = {
           zone: string
         }[]
       }
+      search_profiles_by_name: {
+        Args: { p_limit?: number; p_name: string; p_offset?: number }
+        Returns: {
+          approved_at: string
+          city_id: number
+          city_name: string
+          country_id: number
+          country_iso: string
+          country_name: string
+          display_name: string
+          headline: string
+          is_pinned: boolean
+          languages: string[]
+          photo_path: string
+          profile_id: string
+          rates_confirmed_at: string
+          rates_current: boolean
+          rates_from: Json
+          region_id: number
+          region_name: string
+          result_group: number
+          service_modes: string[]
+          session_formats: string[]
+          therapy_ids: number[]
+          therapy_names: string[]
+          therapy_short_names: string[]
+          total_count: number
+          zone: string
+        }[]
+      }
       set_offers_consent: {
         Args: { p_value: boolean; p_version?: string }
         Returns: undefined
