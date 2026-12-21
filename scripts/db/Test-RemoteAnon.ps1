@@ -128,6 +128,10 @@ Check "call rates_validity_months() (visitors)" (Get-Status "POST" "$base/rpc/ra
 # therapy id 1 (the first active therapy) and location id 1 (the first country) are assumed from the seed migrations
 # se asumen el id 1 de terapia (la primera activa) y el id 1 de ubicacion (el primer pais) de las migraciones de carga
 Check "call search_profiles(1, 1) (visitors)" (Get-Status "POST" "$base/rpc/search_profiles" '{"p_therapy_id":1,"p_location_id":1}') $true
+# Search by name (migration 20261221170000): visitors can run it; a name shorter than 2 characters is refused by the function itself (400).
+# Busqueda por nombre (migracion 20261221170000): los visitantes pueden usarla; un nombre de menos de 2 caracteres lo rechaza la propia funcion (400).
+Check "call search_profiles_by_name('zz') (visitors)" (Get-Status "POST" "$base/rpc/search_profiles_by_name" '{"p_name":"zz"}') $true
+Check "call search_profiles_by_name('z') (too short, refused)" (Get-Status "POST" "$base/rpc/search_profiles_by_name" '{"p_name":"z"}') $false
 
 # 7) Profile photos bucket: visitors can neither list it nor upload to it (a public bucket only serves a file by its exact address).
 #    Bucket de fotos de perfil: los visitantes no pueden listarlo ni subir archivos (un bucket publico solo entrega un archivo por su direccion exacta).
