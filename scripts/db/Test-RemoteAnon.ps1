@@ -123,6 +123,7 @@ Check "call report_profile_limited(...)" (Get-Status "POST" "$base/rpc/report_pr
 #    Funciones del commit 33: las tres para usuarios con sesion se rechazan a anon; las dos para visitantes responden.
 Check "call update_my_rates(jsonb)" (Get-Status "POST" "$base/rpc/update_my_rates" '{"p_rates":[]}') $false
 Check "call confirm_my_rates()" (Get-Status "POST" "$base/rpc/confirm_my_rates" "{}") $false
+Check "call my_contact_reveals() (therapists only)" (Get-Status "POST" "$base/rpc/my_contact_reveals" "{}") $false
 Check "call set_profile_pinned(uuid, boolean)" (Get-Status "POST" "$base/rpc/set_profile_pinned" ('{"p_profile_id":"' + $zeroUuid + '","p_pinned":true}')) $false
 Check "call rates_validity_months() (visitors)" (Get-Status "POST" "$base/rpc/rates_validity_months" "{}") $true
 # therapy id 1 (the first active therapy) and location id 1 (the first country) are assumed from the seed migrations
