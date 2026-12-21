@@ -3,7 +3,7 @@
 
 import { describe, expect, it } from "vitest";
 import { toProfileDetail, type DetailRow } from "../src/lib/profile-detail";
-import { MAX_PREVIEW_DESCRIPTION, profileDescription, profileMetadata, profilePath, profileUrl } from "../src/lib/profile-meta";
+import { MAX_PREVIEW_DESCRIPTION, MAX_TITLE_LENGTH, profileDescription, profileMetadata, profilePath, profileTitle, profileUrl } from "../src/lib/profile-meta";
 
 const ID = "20000000-0000-0000-0000-0000000029a1";
 const SUPABASE = "https://abc.supabase.co";
@@ -56,12 +56,42 @@ describe("profileDescription", () => {
   });
 });
 
+describe("profileTitle", () => {
+  it("puts the name first, then up to two therapies and the most specific place", () => {
+    expect(profileTitle(detail())).toBe("Lucía Ferrante — Counseling y Reiki en Cinco Saltos");
+    const three = detail({
+      therapies_detail: [
+        { therapy_id: 1, name: "Reiki", session_minutes: null, service_modes: ["remote"], session_formats: ["individual"], rates: [] },
+        { therapy_id: 2, name: "Tarot", session_minutes: null, service_modes: ["remote"], session_formats: ["individual"], rates: [] },
+        { therapy_id: 3, name: "Yoga", session_minutes: null, service_modes: ["remote"], session_formats: ["individual"], rates: [] },
+      ],
+    });
+    expect(profileTitle(three)).toBe("Lucía Ferrante — Reiki y Tarot en Cinco Saltos");
+  });
+
+  it("falls back gracefully without therapies, without a place or without both", () => {
+    expect(profileTitle(detail({ therapies_detail: [] }))).toBe("Lucía Ferrante — Cinco Saltos");
+    expect(profileTitle(detail({ city_name: null, country_name: null, region_name: null }))).toBe("Lucía Ferrante — Counseling y Reiki");
+    expect(profileTitle(detail({ therapies_detail: [], city_name: null, country_name: null, region_name: null }))).toBe("Lucía Ferrante");
+  });
+
+  it("uses the region when there is no city", () => {
+    expect(profileTitle(detail({ city_name: null }))).toBe("Lucía Ferrante — Counseling y Reiki en Río Negro");
+  });
+
+  it("cuts a very long title at the limit with an ellipsis", () => {
+    const title = profileTitle(detail({ display_name: "N".repeat(80) }));
+    expect(Array.from(title)).toHaveLength(MAX_TITLE_LENGTH);
+    expect(title.endsWith("…")).toBe(true);
+  });
+});
+
 describe("profileMetadata", () => {
   it("gives title, description, canonical address and the photo for Open Graph and Twitter", () => {
     const meta = profileMetadata(detail(), SUPABASE);
-    expect(meta.title).toBe("Lucía Ferrante");
+    expect(meta.title).toBe("Lucía Ferrante — Counseling y Reiki en Cinco Saltos");
     expect(meta.alternates?.canonical).toBe(`/terapeuta/${ID}`);
-    expect(meta.openGraph?.title).toBe("Lucía Ferrante | Faro Holístico");
+    expect(meta.openGraph?.title).toBe("Lucía Ferrante — Counseling y Reiki en Cinco Saltos | Faro Holístico");
     const photo = `${SUPABASE}/storage/v1/object/public/profile-photos-public/${ID}/avatar.jpg`;
     expect(meta.openGraph).toMatchObject({ images: [{ url: photo }] });
     expect(meta.twitter).toMatchObject({ card: "summary", images: [photo] });

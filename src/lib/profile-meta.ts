@@ -42,14 +42,35 @@ export function profileDescription(profile: Pick<ProfileDetail, "headline" | "th
   return cut(parts.join(" "), MAX_PREVIEW_DESCRIPTION);
 }
 
+// Longest title text before the site name is added; search engines cut longer ones. / Largo máximo del título antes de sumar el nombre del sitio; los buscadores cortan los más largos.
+export const MAX_TITLE_LENGTH = 60;
+
+// "Name — Therapy and Therapy en Place": the name first, up to two therapies, and the most specific place (city, or region if there is no city).
+// Same public data as the page; nothing new. / "Nombre — Terapia y Terapia en Lugar": el nombre primero, hasta dos terapias y el lugar más específico (ciudad, o región si no hay ciudad). Mismos datos públicos que la página; nada nuevo.
+export function profileTitle(profile: Pick<ProfileDetail, "displayName" | "therapies" | "place">): string {
+  const name = profile.displayName.trim();
+  const therapies = profile.therapies
+    .map((therapy) => therapy.name.trim())
+    .filter((text) => text !== "")
+    .slice(0, 2)
+    .join(" y ");
+  const place = profile.place.split(",")[0]?.trim() ?? "";
+  let title = name;
+  if (therapies !== "" && place !== "") title = `${name} — ${therapies} en ${place}`;
+  else if (therapies !== "") title = `${name} — ${therapies}`;
+  else if (place !== "") title = `${name} — ${place}`;
+  return cut(title, MAX_TITLE_LENGTH);
+}
+
 export function profileMetadata(profile: ProfileDetail, supabaseUrl: string): Metadata {
   const description = profileDescription(profile);
   const photo = photoPublicUrl(supabaseUrl, profile.photoPath);
-  const fullTitle = `${profile.displayName} | ${SITE_NAME}`;
+  const title = profileTitle(profile);
+  const fullTitle = `${title} | ${SITE_NAME}`;
   return {
     // The layout adds " | Faro Holístico" to `title`; Open Graph and Twitter do not use that template, so they get the full text.
     // El layout agrega " | Faro Holístico" a `title`; Open Graph y Twitter no usan esa plantilla, por eso llevan el texto completo.
-    title: profile.displayName,
+    title,
     description,
     alternates: { canonical: profilePath(profile.profileId) },
     openGraph: {
