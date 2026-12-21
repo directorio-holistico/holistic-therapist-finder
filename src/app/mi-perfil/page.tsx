@@ -216,7 +216,7 @@ async function Account({ searchParams }: { searchParams: Promise<Record<string, 
           {/* Same look as the notice at the foot of every page: small, quiet, with the key phrase in bold. / Mismo aspecto que el aviso al pie de cada página: chico, discreto, con la frase clave en negrita. */}
           <aside aria-label="Avisos sobre dinero" className="mt-6 border-t border-linea pt-4 text-sm text-apagado">
             <p>
-              <strong className="font-semibold text-tinta">El lugar en la lista no se compra.</strong> No cobramos por aparecer más arriba ni por destacar un perfil.
+              <strong className="font-semibold text-tinta">El lugar en la lista no se compra.</strong> No cobramos por aparecer mejor posicionado ni destacar un perfil.
             </p>
             <p className="mt-1">
               <strong className="font-semibold text-tinta">Faro Holístico no te va a pedir dinero.</strong> Si alguien te escribe por WhatsApp o por mail, o te envía
