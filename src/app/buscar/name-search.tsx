@@ -22,7 +22,6 @@ export function NameSearch({ query }: { query: SearchQuery }) {
           maxLength={NAME_MAX_LENGTH}
           required
           placeholder="Por ejemplo: Lucía Ferrante"
-          aria-describedby="q-hint"
           className="min-h-11 min-w-0 flex-1 rounded-xl border border-campo bg-superficie px-3 py-2 text-base text-tinta placeholder:text-apagado focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-acento"
         />
         <button
@@ -32,7 +31,6 @@ export function NameSearch({ query }: { query: SearchQuery }) {
           Buscar
         </button>
       </div>
-      <p id="q-hint" className="mt-1 text-sm text-apagado">Escribí al menos {NAME_MIN_LENGTH} letras. No hace falta poner las tildes.</p>
     </form>
   );
 }
