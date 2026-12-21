@@ -1,0 +1,165 @@
+// Therapy and place pages (ADR-0005): which pages exist and what each one lists. Pure logic, no database.
+// Páginas de terapia y lugar (ADR-0005): qué páginas existen y qué lista cada una. Lógica pura, sin base.
+
+import { describe, expect, it } from "vitest";
+import { landingDescription, landingTitle } from "@/lib/landing-meta";
+import { buildSeoIndex, cityPath, countryPath, findCity, findCountry, findTherapy, type PlaceRow, seoPaths, therapyPath } from "@/lib/seo-places";
+import { therapyIntro } from "@/lib/therapy-intros";
+
+const REIKI = { id: 1, name: "Reiki", short: "Reiki" };
+const YOGA = { id: 2, name: "Yoga", short: "Yoga" };
+
+function row(id: string, therapies: { id: number; name: string; short: string }[], place: { countryId?: number; country?: string; cityId?: number; city?: string } = {}, extra: Partial<PlaceRow> = {}): PlaceRow {
+  return {
+    profile_id: id,
+    display_name: `Persona ${id}`,
+    therapy_ids: therapies.map((t) => t.id),
+    therapy_names: therapies.map((t) => t.name),
+    therapy_short_names: therapies.map((t) => t.short),
+    country_id: place.countryId ?? null,
+    country_name: place.country ?? null,
+    country_iso: null,
+    city_id: place.cityId ?? null,
+    city_name: place.city ?? null,
+    approved_at: "2026-11-01T00:00:00Z",
+    ...extra,
+  };
+}
+
+const AR = { countryId: 10, country: "Argentina" };
+
+describe("buildSeoIndex thresholds", () => {
+  it("a therapy page exists with one therapist, and a country page needs two", () => {
+    const index = buildSeoIndex([row("a", [REIKI], AR)]);
+    expect(index.therapies.map((t) => t.slug)).toEqual(["reiki"]);
+    expect(index.therapies[0]?.countries).toEqual([]);
+  });
+
+  it("a country page appears with two therapists in the same country", () => {
+    const index = buildSeoIndex([row("a", [REIKI], AR), row("b", [REIKI], AR)]);
+    const country = index.therapies[0]?.countries[0];
+    expect(country?.slug).toBe("argentina");
+    expect(country?.rows).toHaveLength(2);
+  });
+
+  it("a city page needs two therapists of that therapy in that city (one is not enough)", () => {
+    const index = buildSeoIndex([
+      row("a", [REIKI], { ...AR, cityId: 100, city: "Córdoba" }),
+      row("b", [REIKI], { ...AR, cityId: 100, city: "Córdoba" }),
+      row("c", [REIKI], { ...AR, cityId: 101, city: "Salta" }),
+    ]);
+    const country = index.therapies[0]?.countries[0];
+    expect(country?.cities.map((c) => c.slug)).toEqual(["cordoba"]);
+    expect(country?.rows).toHaveLength(3);
+  });
+
+  it("counts a therapy once per profile and a profile once even if repeated", () => {
+    const index = buildSeoIndex([row("a", [REIKI, YOGA], AR), row("a", [REIKI], AR), row("b", [REIKI], AR)]);
+    expect(findTherapy(index, "reiki")?.rows).toHaveLength(2);
+    expect(findTherapy(index, "yoga")?.rows).toHaveLength(1);
+  });
+
+  it("skips rows with no id, with no therapies or with therapy ids and names that do not line up", () => {
+    const broken: PlaceRow = { ...row("x", [REIKI], AR), therapy_names: [] };
+    const noId: PlaceRow = { ...row("y", [REIKI], AR), profile_id: null };
+    const none: PlaceRow = { ...row("z", [REIKI], AR), therapy_ids: [], therapy_names: [], therapy_short_names: [] };
+    expect(buildSeoIndex([broken, noId, none]).therapies).toEqual([]);
+  });
+
+  it("a therapist with no country still counts for the therapy page but not for places", () => {
+    const index = buildSeoIndex([row("a", [REIKI]), row("b", [REIKI])]);
+    expect(index.therapies[0]?.rows).toHaveLength(2);
+    expect(index.therapies[0]?.countries).toEqual([]);
+  });
+});
+
+describe("slugs", () => {
+  it("uses the short name of the therapy", () => {
+    const index = buildSeoIndex([row("a", [{ id: 5, name: "BioDecodificación / Biodescodificación", short: "BioDecodificación" }], AR)]);
+    expect(index.therapies[0]?.slug).toBe("biodecodificacion");
+  });
+
+  it("when two different therapies give the same slug, both get their id so no URL points to two things", () => {
+    const index = buildSeoIndex([
+      row("a", [{ id: 7, name: "Yoga", short: "Yoga" }], AR),
+      row("b", [{ id: 8, name: "YOGA", short: "YOGA" }], AR),
+    ]);
+    expect(index.therapies.map((t) => t.slug).sort()).toEqual(["yoga-7", "yoga-8"]);
+  });
+
+  it("same city name in two regions of one country does not collide", () => {
+    const index = buildSeoIndex([
+      row("a", [REIKI], { ...AR, cityId: 1, city: "San José" }),
+      row("b", [REIKI], { ...AR, cityId: 1, city: "San José" }),
+      row("c", [REIKI], { ...AR, cityId: 2, city: "San Jose" }),
+      row("d", [REIKI], { ...AR, cityId: 2, city: "San Jose" }),
+    ]);
+    expect(index.therapies[0]?.countries[0]?.cities.map((c) => c.slug).sort()).toEqual(["san-jose-1", "san-jose-2"]);
+  });
+
+  it("country and city slugs do not depend on the therapy", () => {
+    const index = buildSeoIndex([
+      row("a", [REIKI, YOGA], { ...AR, cityId: 1, city: "Córdoba" }),
+      row("b", [REIKI, YOGA], { ...AR, cityId: 1, city: "Córdoba" }),
+    ]);
+    const [reiki, yoga] = [findTherapy(index, "reiki"), findTherapy(index, "yoga")];
+    expect(reiki?.countries[0]?.slug).toBe(yoga?.countries[0]?.slug);
+    expect(reiki?.countries[0]?.cities[0]?.slug).toBe(yoga?.countries[0]?.cities[0]?.slug);
+  });
+});
+
+describe("order, lookup and paths", () => {
+  it("lists the pinned therapist first, then the oldest approval", () => {
+    const index = buildSeoIndex([
+      row("late", [REIKI], AR, { approved_at: "2026-12-01T00:00:00Z" }),
+      row("old", [REIKI], AR, { approved_at: "2026-11-01T00:00:00Z" }),
+      row("pinned", [REIKI], AR, { approved_at: "2026-12-10T00:00:00Z", is_pinned: true }),
+    ]);
+    expect(index.therapies[0]?.rows.map((r) => r.profile_id)).toEqual(["pinned", "old", "late"]);
+  });
+
+  it("finds pages ignoring letter case and returns null for what does not exist", () => {
+    const index = buildSeoIndex([row("a", [REIKI], { ...AR, cityId: 1, city: "Córdoba" }), row("b", [REIKI], { ...AR, cityId: 1, city: "Córdoba" })]);
+    const therapy = findTherapy(index, "REIKI");
+    expect(therapy).not.toBeNull();
+    const country = therapy ? findCountry(therapy, "Argentina") : null;
+    expect(country).not.toBeNull();
+    expect(country && findCity(country, "cordoba")).not.toBeNull();
+    expect(findTherapy(index, "tarot")).toBeNull();
+    expect(therapy && findCountry(therapy, "chile")).toBeNull();
+    expect(country && findCity(country, "salta")).toBeNull();
+  });
+
+  it("builds the paths of the three levels and lists only pages that exist", () => {
+    const index = buildSeoIndex([row("a", [REIKI], { ...AR, cityId: 1, city: "Córdoba" }), row("b", [REIKI], { ...AR, cityId: 1, city: "Córdoba" }), row("c", [YOGA], AR)]);
+    expect(seoPaths(index)).toEqual(["/terapias/reiki", "/terapias/reiki/argentina", "/terapias/reiki/argentina/cordoba", "/terapias/yoga"]);
+    const reiki = findTherapy(index, "reiki");
+    const country = reiki?.countries[0];
+    const city = country?.cities[0];
+    expect(reiki && therapyPath(reiki)).toBe("/terapias/reiki");
+    expect(reiki && country && countryPath(reiki, country)).toBe("/terapias/reiki/argentina");
+    expect(reiki && country && city && cityPath(reiki, country, city)).toBe("/terapias/reiki/argentina/cordoba");
+  });
+
+  it("returns nothing for no rows", () => {
+    expect(seoPaths(buildSeoIndex([]))).toEqual([]);
+  });
+});
+
+describe("titles, descriptions and intros", () => {
+  it("builds the title with and without a place", () => {
+    expect(landingTitle("Reiki")).toBe("Reiki: terapeutas");
+    expect(landingTitle("Reiki", "Córdoba, Argentina")).toBe("Reiki en Córdoba, Argentina");
+  });
+
+  it("the description counts therapists and does not promise anything", () => {
+    expect(landingDescription("Reiki", 1)).toContain("1 terapeuta con perfil publicado");
+    expect(landingDescription("Reiki", 3, "Argentina")).toContain("3 terapeutas");
+    expect(landingDescription("Reiki", 3, "Argentina")).toContain("en Argentina");
+    expect(landingDescription("Reiki", 3, "Argentina")).not.toMatch(/cura|sana|trata/i);
+  });
+
+  it("a therapy without an approved text has no intro", () => {
+    expect(therapyIntro({ name: "Reiki", short: "Reiki" })).toBeNull();
+  });
+});

@@ -6,6 +6,7 @@
 import { cacheLife, cacheTag } from "next/cache";
 import { listLocations, listTherapies } from "@/lib/catalogs";
 import { loadCountryCounts } from "@/lib/country-counts";
+import { loadPublishedRows } from "@/lib/seo-rows";
 import { createAnonClient } from "@/lib/supabase/anon-client";
 
 // Tag of the therapy list: the admin screen that adds, hides or shows a therapy expires it, so the change shows right away.
@@ -31,4 +32,14 @@ export async function getCountryCounts() {
   "use cache";
   cacheLife("minutes");
   return loadCountryCounts(createAnonClient());
+}
+
+// Published profiles for the therapy and place pages (ADR-0005): refreshed every few minutes, so a new therapist shows up soon.
+// Only the public view without phone or mail is read.
+// Perfiles publicados para las páginas de terapia y lugar (ADR-0005): se renuevan cada pocos minutos, así un terapeuta nuevo aparece pronto.
+// Solo se lee la vista pública sin teléfono ni mail.
+export async function getSeoRows() {
+  "use cache";
+  cacheLife("minutes");
+  return loadPublishedRows(createAnonClient());
 }

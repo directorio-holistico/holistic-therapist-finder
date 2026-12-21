@@ -48,6 +48,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
               <Image src="/brand/logo-oscuro.webp" alt={BRAND_NAME} width={72} height={77} className="hidden h-[77px] w-[72px] dark:block" />
               <span>Un proyecto de {BRAND_NAME}</span>
             </div>
+            <nav aria-label="Explorar" className="flex flex-wrap justify-center gap-x-4 gap-y-1">
+              <Link className="underline" href="/terapias">Terapias</Link>
+              <Link className="underline" href="/buscar">Buscar terapeutas</Link>
+            </nav>
             <nav aria-label="Legales" className="flex flex-wrap justify-center gap-x-4 gap-y-1">
               <Link className="underline" href="/legal/terminos">Términos</Link>
               <Link className="underline" href="/legal/privacidad">Privacidad</Link>

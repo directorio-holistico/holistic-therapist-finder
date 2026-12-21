@@ -7,10 +7,11 @@
 
 import { PUBLIC_PAGES } from "@/lib/legal";
 import { profilePath } from "@/lib/profile-meta";
+import { type SeoIndex, seoPaths } from "@/lib/seo-places";
 import { SITE_URL } from "@/lib/site";
 
 export function sitemapPaths(): string[] {
-  return ["/", "/legal", ...PUBLIC_PAGES.map((doc) => `/legal/${doc.slug}`)];
+  return ["/", "/terapias", "/legal", ...PUBLIC_PAGES.map((doc) => `/legal/${doc.slug}`)];
 }
 
 // The home page is the bare site address (no trailing slash), as in the canonical URL. / La home es la dirección pelada del sitio (sin barra final), igual que la URL canónica.
@@ -22,4 +23,10 @@ export function sitemapUrls(): string[] {
 export function profileSitemapUrls(profileIds: readonly string[]): string[] {
   const unique = new Set(profileIds.map((id) => id.trim()).filter((id) => id !== ""));
   return [...unique].map((id) => `${SITE_URL}${profilePath(id)}`);
+}
+
+// One URL per therapy page, therapy + country page and therapy + city page that exists (only those that reach the minimum, ADR-0005).
+// Una URL por cada página de terapia, de terapia + país y de terapia + ciudad que existe (solo las que llegan al mínimo, ADR-0005).
+export function seoSitemapUrls(index: SeoIndex): string[] {
+  return seoPaths(index).map((path) => `${SITE_URL}${path}`);
 }

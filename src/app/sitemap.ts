@@ -1,41 +1,28 @@
-// sitemap.xml: public pages for search engines = home + legal pages + one URL per PUBLISHED profile.
-// Profiles are read per request with the public (anonymous) key from the view public_profile_cards, which only holds published profiles
+// sitemap.xml: public pages for search engines = home + therapy list + legal pages + one URL per PUBLISHED profile + one URL per therapy
+// and therapy + place page that reaches the minimum (ADR-0005).
+// Everything is read per request with the public (anonymous) key from the view public_profile_cards, which only holds published profiles
 // and has no phone or mail. If the read fails, the sitemap still answers with the static pages (it never returns an error to Google).
-// sitemap.xml: páginas públicas para los buscadores = home + páginas legales + una URL por perfil PUBLICADO.
-// Los perfiles se leen por pedido con la clave pública (anónima) de la vista public_profile_cards, que solo tiene perfiles publicados
+// sitemap.xml: páginas públicas para los buscadores = home + lista de terapias + páginas legales + una URL por perfil PUBLICADO + una URL por
+// cada página de terapia y de terapia + lugar que llega al mínimo (ADR-0005).
+// Todo se lee por pedido con la clave pública (anónima) de la vista public_profile_cards, que solo tiene perfiles publicados
 // y no tiene teléfono ni mail. Si la lectura falla, el sitemap responde igual con las páginas fijas (nunca le devuelve un error a Google).
 
 import type { MetadataRoute } from "next";
 import { connection } from "next/server";
-import { profileSitemapUrls, sitemapUrls } from "@/lib/seo-paths";
+import { buildSeoIndex, type PlaceRow } from "@/lib/seo-places";
+import { profileSitemapUrls, seoSitemapUrls, sitemapUrls } from "@/lib/seo-paths";
+import { loadPublishedRows } from "@/lib/seo-rows";
 import { createAnonClient } from "@/lib/supabase/anon-client";
-
-const PAGE_SIZE = 1000; // the API returns at most 1,000 rows per read / la API devuelve como máximo 1.000 filas por lectura
-const MAX_PAGES = 50;
-
-async function publishedProfileIds(): Promise<string[]> {
-  const client = createAnonClient();
-  const ids: string[] = [];
-  for (let page = 0; page < MAX_PAGES; page += 1) {
-    const { data, error } = await client
-      .from("public_profile_cards")
-      .select("profile_id")
-      .order("profile_id", { ascending: true })
-      .range(page * PAGE_SIZE, page * PAGE_SIZE + PAGE_SIZE - 1);
-    if (error) throw new Error(error.message);
-    for (const row of data) if (row.profile_id) ids.push(row.profile_id);
-    if (data.length < PAGE_SIZE) break;
-  }
-  return ids;
-}
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   await connection(); // per request: the build has no database keys / por pedido: el build no tiene claves de la base
-  let profileUrls: string[] = [];
+  let rows: PlaceRow[] = [];
   try {
-    profileUrls = profileSitemapUrls(await publishedProfileIds());
+    rows = await loadPublishedRows(createAnonClient());
   } catch {
-    profileUrls = [];
+    rows = [];
   }
-  return [...sitemapUrls(), ...profileUrls].map((url) => ({ url }));
+  const profileUrls = profileSitemapUrls(rows.map((row) => row.profile_id ?? ""));
+  const placeUrls = seoSitemapUrls(buildSeoIndex(rows));
+  return [...sitemapUrls(), ...profileUrls, ...placeUrls].map((url) => ({ url }));
 }

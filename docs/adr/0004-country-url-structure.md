@@ -1,7 +1,7 @@
 # ADR-0004: Country URL structure and search indexing
 # ADR-0004: Estructura de URLs por país e indexación en buscadores
 
-**Status / Estado:** Accepted (design). Implementation: planned, in small commits, not yet written.
+**Status / Estado:** Superseded by ADR-0005 (the URL structure by country prefix `/ar`, `/mx`, `/es` was dropped; the sitemap, robots and canonical parts were implemented) / Reemplazada por ADR-0005 (se descartó la estructura con prefijo de país `/ar`, `/mx`, `/es`; las partes de sitemap, robots y canonical sí se implementaron).
 **Date / Fecha:** 2026-11-23. **Decided by / Decidió:** the project owner / el dueño del proyecto.
 
 ---

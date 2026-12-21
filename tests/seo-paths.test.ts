@@ -15,13 +15,15 @@ vi.mock("../src/lib/supabase/anon-client", () => ({
 import robots from "../src/app/robots";
 import sitemap from "../src/app/sitemap";
 import { PUBLIC_PAGES } from "../src/lib/legal";
-import { sitemapPaths, sitemapUrls } from "../src/lib/seo-paths";
+import { seoSitemapUrls, sitemapPaths, sitemapUrls } from "../src/lib/seo-paths";
+import { buildSeoIndex } from "../src/lib/seo-places";
 import { SITE_URL } from "../src/lib/site";
 
 describe("sitemap", () => {
-  it("lists the home, the legal index and every public legal page", () => {
+  it("lists the home, the therapy list, the legal index and every public legal page", () => {
     const paths = sitemapPaths();
     expect(paths).toContain("/");
+    expect(paths).toContain("/terapias");
     expect(paths).toContain("/legal");
     for (const doc of PUBLIC_PAGES) expect(paths).toContain(`/legal/${doc.slug}`);
   });
@@ -44,6 +46,16 @@ describe("sitemap", () => {
     db.result = { data: [{ profile_id: "p1" }, { profile_id: "p2" }, { profile_id: null }], error: null };
     const entries = await sitemap();
     expect(entries.map((entry) => entry.url)).toEqual([...sitemapUrls(), `${SITE_URL}/terapeuta/p1`, `${SITE_URL}/terapeuta/p2`]);
+  });
+
+  it("adds therapy and place pages only when they reach the minimum", async () => {
+    const base = { display_name: "X", therapy_ids: [1], therapy_names: ["Reiki"], therapy_short_names: ["Reiki"], country_id: 10, country_name: "Argentina" };
+    db.result = { data: [{ profile_id: "p1", ...base }, { profile_id: "p2", ...base }] as never, error: null };
+    const urls = (await sitemap()).map((entry) => entry.url);
+    expect(urls).toContain(`${SITE_URL}/terapias/reiki`);
+    expect(urls).toContain(`${SITE_URL}/terapias/reiki/argentina`);
+    expect(urls.filter((url) => url.includes("/terapias/reiki/argentina/"))).toEqual([]);
+    expect(seoSitemapUrls(buildSeoIndex([]))).toEqual([]);
   });
 
   it("still answers with the static pages when the database read fails", async () => {
