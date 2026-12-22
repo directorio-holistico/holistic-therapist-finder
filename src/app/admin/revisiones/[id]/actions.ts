@@ -114,5 +114,7 @@ export async function assignCity(_previous: DecisionState, formData: FormData): 
   const result = await supabase.rpc("assign_location_request", { p_request_id: requestId.data, p_location_id: locationId.data });
   if (result.error) return explainAssign(result.error);
   revalidatePath(`/admin/revisiones/${revisionId.data}`);
-  redirect(`/admin/revisiones/${revisionId.data}`);
+  // "resultado" shows the confirmation on the page (the open request disappears once it is resolved, so nothing else would say it worked).
+  // "resultado" muestra la confirmación en la página (el pedido abierto desaparece al resolverse, así que nada más avisaría que funcionó).
+  redirect(`/admin/revisiones/${revisionId.data}?resultado=ciudad-asignada`);
 }

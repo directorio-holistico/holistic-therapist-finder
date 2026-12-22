@@ -4,7 +4,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import { countLabel, LANDING_NOT_FOUND, landingDescription, landingMetadata, landingTitle } from "@/lib/landing-meta";
+import { LANDING_NOT_FOUND, landingDescription, landingMetadata, landingTitle } from "@/lib/landing-meta";
 import { countryPath, findTherapy, therapyPath } from "@/lib/seo-places";
 import { therapyIntro } from "@/lib/therapy-intros";
 import { loadSeoIndex } from "../data";
@@ -36,7 +36,6 @@ async function Content({ params }: PageProps) {
       crumbs={[{ name: "Terapias", path: "/terapias" }, { name: therapy.short, path: therapyPath(therapy) }]}
       heading={therapy.short}
       subtitle={therapy.name !== therapy.short ? therapy.name : undefined}
-      lead={`${countLabel(therapy.rows.length)} de ${therapy.short} con perfil publicado en Faro Holístico. Cada perfil muestra la modalidad de atención, los idiomas y cómo contactar.`}
       intro={therapyIntro(therapy)}
       rows={therapy.rows}
       group={{

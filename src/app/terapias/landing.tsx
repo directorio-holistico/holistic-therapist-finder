@@ -19,7 +19,7 @@ type LandingProps = {
   crumbs: readonly Crumb[]; // the last one is the page itself / la última es la propia página
   heading: string;
   subtitle?: string;
-  lead: string;
+  lead?: string;
   intro?: string | null;
   rows: readonly PlaceRow[];
   group?: LinkGroup;
@@ -61,7 +61,7 @@ export function Landing({ crumbs, heading, subtitle, lead, intro, rows, group }:
 
         <h1 className="font-display text-3xl font-semibold leading-tight text-tinta sm:text-4xl">{heading}</h1>
         {subtitle && <p className="mt-1 text-apagado">{subtitle}</p>}
-        <p className="mt-4 max-w-3xl text-tinta">{lead}</p>
+        {lead && <p className="mt-4 max-w-3xl text-tinta">{lead}</p>}
         {intro && <p className="mt-3 max-w-3xl text-tinta">{intro}</p>}
 
         {group && group.links.length > 0 && (

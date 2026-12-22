@@ -17,7 +17,7 @@ import { formatDate, formatMoney } from "@/lib/format";
 import { AssignCityForm } from "./assign-city-form";
 import { DecisionForms } from "./decision-form";
 
-type Props = { params: Promise<{ id: string }> };
+type Props = { params: Promise<{ id: string }>; searchParams: Promise<{ resultado?: string | string[] }> };
 
 const LINK_LABELS: Record<LinkKind, string> = { website: "Web", instagram: "Instagram", facebook: "Facebook", tiktok: "TikTok", youtube: "YouTube" };
 // A changed row is marked with the word "Cambió" (not only a color) and, when it is a simple field, shows the previous value.
@@ -36,10 +36,11 @@ const Row = ({ label, children, changed, before }: { label: string; children: Re
   </div>
 );
 
-async function Detail({ params }: Props) {
+async function Detail({ params, searchParams }: Props) {
   const { supabase, userId } = await requireAdmin();
   const parsedId = z.uuid().safeParse((await params).id);
   if (!parsedId.success) notFound();
+  const cityAssigned = (await searchParams).resultado === "ciudad-asignada";
 
   const revision = await supabase
     .from("profile_revisions")
@@ -124,6 +125,11 @@ async function Detail({ params }: Props) {
         {profileStatus.data?.code === "unpublished" ? " · primera aprobación: el perfil se publica" : ""}
       </p>
 
+      {cityAssigned && (
+        <p role="status" className="mt-4 rounded-lg border border-ok-borde bg-ok-fondo p-3 text-ok-texto">
+          Ciudad asignada. La revisión sigue pendiente: ahora podés aprobarla o rechazarla.
+        </p>
+      )}
       {changes && (
         <section role="note" className="mt-4 rounded-lg border border-ok-borde bg-ok-fondo p-3 text-ok-texto">
           <h2 className="font-semibold">Qué cambió</h2>
