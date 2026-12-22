@@ -20,13 +20,31 @@ export type CountryPage = { id: number; slug: string; name: string; iso: string 
 export type TherapyPage = { id: number; slug: string; name: string; short: string; rows: PlaceRow[]; countries: CountryPage[] };
 export type SeoIndex = { therapies: TherapyPage[] };
 
-// Pinned first, then oldest approval first, then id (always the same order). / Fijados primero, luego la aprobación más antigua, luego el id (siempre el mismo orden).
+// Same order as the search page when ANY filter is chosen (therapy and/or place): it mirrors the ORDER BY of the database function
+// search_profiles (migration 20261127110000), which is the source of truth: pinned first, then with a photo, then with current prices,
+// then the oldest approval, then the id (always the same order). If that ORDER BY changes, change this too (tests/seo-places.test.ts).
+// The daily rotation of the unfiltered main page does NOT apply here: these pages always have a therapy.
+// Mismo orden que la página de búsqueda cuando se elige CUALQUIER filtro (terapia y/o lugar): replica el ORDER BY de la función de base
+// search_profiles (migración 20261127110000), que es la fuente de verdad: fijados primero, luego con foto, luego con precios al día,
+// luego la aprobación más antigua, luego el id (siempre el mismo orden). Si ese ORDER BY cambia, hay que cambiar esto también.
+// La rotación diaria de la página principal sin filtros NO aplica acá: estas páginas siempre tienen una terapia.
+const present = (value: unknown): boolean => value !== null && value !== undefined;
+
+// Ascending text order with missing values last, like the database (a < b, never localeCompare: ids are uuids).
+// Orden de texto ascendente con los valores faltantes al final, como la base (a < b, nunca localeCompare: los ids son uuid).
+function ascendingNullsLast(a: string | null | undefined, b: string | null | undefined): number {
+  if (typeof a !== "string" || typeof b !== "string") return Number(typeof a !== "string") - Number(typeof b !== "string");
+  return a < b ? -1 : a > b ? 1 : 0;
+}
+
 function sortRows(rows: readonly PlaceRow[]): PlaceRow[] {
   return [...rows].sort(
     (a, b) =>
-      Number(Boolean(b.is_pinned)) - Number(Boolean(a.is_pinned)) ||
-      (a.approved_at ?? "").localeCompare(b.approved_at ?? "") ||
-      (a.profile_id ?? "").localeCompare(b.profile_id ?? ""),
+      Number(b.is_pinned === true) - Number(a.is_pinned === true) ||
+      Number(present(b.photo_path)) - Number(present(a.photo_path)) ||
+      Number(b.rates_current === true) - Number(a.rates_current === true) ||
+      ascendingNullsLast(a.approved_at, b.approved_at) ||
+      ascendingNullsLast(a.profile_id, b.profile_id),
   );
 }
 

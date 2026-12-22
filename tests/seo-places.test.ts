@@ -118,6 +118,43 @@ describe("order, lookup and paths", () => {
     expect(index.therapies[0]?.rows.map((r) => r.profile_id)).toEqual(["pinned", "old", "late"]);
   });
 
+  // The same order as the search page with a filter (search_profiles ORDER BY): pinned, photo, current prices, oldest approval, id.
+  // El mismo orden que la búsqueda con un filtro (ORDER BY de search_profiles): fijado, foto, precios al día, aprobación más antigua, id.
+  it("puts therapists with a photo before older ones without it, like the search page", () => {
+    const index = buildSeoIndex([
+      row("old-no-photo", [REIKI], AR, { approved_at: "2026-11-01T00:00:00Z", photo_path: null }),
+      row("new-photo", [REIKI], AR, { approved_at: "2026-12-01T00:00:00Z", photo_path: "a/1.webp" }),
+    ]);
+    expect(index.therapies[0]?.rows.map((r) => r.profile_id)).toEqual(["new-photo", "old-no-photo"]);
+  });
+
+  it("puts current prices before older approvals inside the same photo tier", () => {
+    const index = buildSeoIndex([
+      row("old-stale", [REIKI], AR, { approved_at: "2026-11-01T00:00:00Z", photo_path: "a/1.webp", rates_current: false }),
+      row("new-current", [REIKI], AR, { approved_at: "2026-12-01T00:00:00Z", photo_path: "a/2.webp", rates_current: true }),
+    ]);
+    expect(index.therapies[0]?.rows.map((r) => r.profile_id)).toEqual(["new-current", "old-stale"]);
+  });
+
+  it("keeps the pin above everything, then photo, prices, approval and id in that order", () => {
+    const index = buildSeoIndex([
+      row("e", [REIKI], AR, { approved_at: "2026-11-01T00:00:00Z" }),
+      row("d", [REIKI], AR, { approved_at: "2026-11-01T00:00:00Z" }),
+      row("c", [REIKI], AR, { approved_at: "2026-12-01T00:00:00Z", photo_path: "a/3.webp" }),
+      row("b", [REIKI], AR, { approved_at: "2026-12-02T00:00:00Z", photo_path: "a/2.webp", rates_current: true }),
+      row("a", [REIKI], AR, { approved_at: "2026-12-10T00:00:00Z", is_pinned: true }),
+    ]);
+    expect(index.therapies[0]?.rows.map((r) => r.profile_id)).toEqual(["a", "b", "c", "d", "e"]);
+  });
+
+  it("applies the same order inside a country page", () => {
+    const index = buildSeoIndex([
+      row("old-no-photo", [REIKI], AR, { approved_at: "2026-11-01T00:00:00Z" }),
+      row("new-photo", [REIKI], AR, { approved_at: "2026-12-01T00:00:00Z", photo_path: "a/1.webp" }),
+    ]);
+    expect(index.therapies[0]?.countries[0]?.rows.map((r) => r.profile_id)).toEqual(["new-photo", "old-no-photo"]);
+  });
+
   it("finds pages ignoring letter case and returns null for what does not exist", () => {
     const index = buildSeoIndex([row("a", [REIKI], { ...AR, cityId: 1, city: "Córdoba" }), row("b", [REIKI], { ...AR, cityId: 1, city: "Córdoba" })]);
     const therapy = findTherapy(index, "REIKI");
