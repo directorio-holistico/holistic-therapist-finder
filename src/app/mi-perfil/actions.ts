@@ -10,7 +10,8 @@ import { createServerSupabase } from "@/lib/supabase/server-client";
 export async function signOut(): Promise<void> {
   const supabase = await createServerSupabase();
   await supabase.auth.signOut();
-  redirect("/ingresar");
+  // After signing out the person goes to the home page (not to the login form). / Al salir la persona va al inicio (no al formulario de ingreso).
+  redirect("/");
 }
 
 // Accepts the new versions of the documents the DATABASE says are pending, with the versions published by this deploy.
