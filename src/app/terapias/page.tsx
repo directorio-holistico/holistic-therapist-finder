@@ -56,7 +56,9 @@ async function TherapyList() {
                         {summary.hiddenPeople > 0 && <span className="ml-2 text-sm text-apagado">+{summary.hiddenPeople}</span>}
                       </span>
                     )}
-                    <span className="mt-2 text-sm text-apagado">{countLabel(therapy.rows.length)}</span>
+                    {/* The total is not drawn (the card is shorter and more fit on the screen) but stays as text for screen readers and search engines. */}
+                    {/* El total no se dibuja (la tarjeta queda más baja y entran más en pantalla) pero sigue como texto para lectores de pantalla y buscadores. */}
+                    <span className="sr-only">{countLabel(therapy.rows.length)}</span>
                     {summary.countries.length > 0 && (
                       <span className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-tinta">
                         {summary.countries.map((country) => (
