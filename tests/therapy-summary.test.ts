@@ -10,22 +10,31 @@ function row(id: string, extra: Partial<PlaceRow> = {}): PlaceRow {
 }
 
 describe("summarizeTherapy", () => {
-  it("shows up to 3 faces, in the order received, only for people with a photo", () => {
-    const rows = [row("a", { photo_path: "a.webp" }), row("b"), row("c", { photo_path: "c.webp" }), row("d", { photo_path: "d.webp" }), row("e", { photo_path: "e.webp" })];
+  it("shows up to 6 faces, people with a photo first and then the ones without, each group in the order received", () => {
+    const rows = [row("a"), row("b", { photo_path: "b.webp" }), row("c"), row("d", { photo_path: "d.webp" }), row("e", { photo_path: "e.webp" }), row("f"), row("g", { photo_path: "g.webp" }), row("h")];
     const summary = summarizeTherapy(rows);
-    expect(summary.faces.map((f) => f.id)).toEqual(["a", "c", "d"]);
+    expect(summary.faces.map((f) => f.id)).toEqual(["b", "d", "e", "g", "a", "c"]);
+    expect(summary.faces.map((f) => f.photoPath === null)).toEqual([false, false, false, false, true, true]);
     expect(summary.hiddenPeople).toBe(2);
   });
 
-  it("shows no faces and no extra count when nobody has a photo", () => {
-    const summary = summarizeTherapy([row("a"), row("b")]);
-    expect(summary.faces).toEqual([]);
+  it("fills the free places with people without a photo, who show their initials", () => {
+    const summary = summarizeTherapy([row("a"), row("b", { photo_path: "b.webp" }), row("c")]);
+    expect(summary.faces.map((f) => f.id)).toEqual(["b", "a", "c"]);
     expect(summary.hiddenPeople).toBe(0);
   });
 
-  it("ignores blank photo paths and rows without a name or id", () => {
+  it("never lets people without a photo take the place of one with a photo", () => {
+    const rows = [row("a"), row("b"), row("c"), row("d"), row("e"), row("f"), row("g", { photo_path: "g.webp" })];
+    const summary = summarizeTherapy(rows);
+    expect(summary.faces[0]?.id).toBe("g");
+    expect(summary.faces).toHaveLength(6);
+    expect(summary.hiddenPeople).toBe(1);
+  });
+
+  it("ignores blank photo paths as no photo, and skips rows without a name or id", () => {
     const summary = summarizeTherapy([row("a", { photo_path: "  " }), row("b", { photo_path: "b.webp", display_name: " " }), row("c", { photo_path: "c.webp", profile_id: null })]);
-    expect(summary.faces).toEqual([]);
+    expect(summary.faces).toEqual([{ id: "a", name: "Persona a", photoPath: null }]);
   });
 
   it("counts therapists per country, most first, then by name, with the iso in capitals", () => {
