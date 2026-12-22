@@ -46,7 +46,7 @@ async function TherapyList() {
                     <span className="font-display text-lg font-semibold text-tinta">{therapy.short}</span>
                     {summary.faces.length > 0 && (
                       <span className="mt-3 flex items-center">
-                        <span className="flex -space-x-2">
+                        <span className="flex -space-x-3">
                           {summary.faces.map((face) => (
                             <span key={face.id} className="rounded-full ring-2 ring-superficie">
                               <Avatar name={face.name} photoPath={face.photoPath} size="sm" />

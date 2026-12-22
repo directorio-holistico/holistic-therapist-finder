@@ -1,11 +1,11 @@
-// What a therapy card on "/terapias" shows besides the name: up to 6 faces and the countries with how many therapists each. PURE code: no database.
+// What a therapy card on "/terapias" shows besides the name: up to 9 faces and the countries with how many therapists each. PURE code: no database.
 // It only reads rows that are already public (view public_profile_cards). The rows arrive already sorted like the search (see seo-places.ts).
 // Lo que muestra la tarjeta de una terapia en "/terapias" además del nombre: unas caras y los países con cuántos terapeutas tiene cada uno. Código PURO: sin base.
 // Solo lee filas que ya son públicas (vista public_profile_cards). Las filas llegan ya ordenadas como la búsqueda (ver seo-places.ts).
 
 import type { PlaceRow } from "@/lib/seo-places";
 
-export const MAX_FACES = 6;
+export const MAX_FACES = 9;
 export const MAX_COUNTRIES = 4;
 
 export type Face = { id: string; name: string; photoPath: string | null };

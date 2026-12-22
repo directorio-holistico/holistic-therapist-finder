@@ -10,12 +10,14 @@ function row(id: string, extra: Partial<PlaceRow> = {}): PlaceRow {
 }
 
 describe("summarizeTherapy", () => {
-  it("shows up to 6 faces, people with a photo first and then the ones without, each group in the order received", () => {
-    const rows = [row("a"), row("b", { photo_path: "b.webp" }), row("c"), row("d", { photo_path: "d.webp" }), row("e", { photo_path: "e.webp" }), row("f"), row("g", { photo_path: "g.webp" }), row("h")];
+  it("shows up to 9 faces, people with a photo first and then the ones without, each group in the order received", () => {
+    const ids = "abcdefghijkl".split("");
+    // Even letters have a photo; odd letters do not. / Las letras pares tienen foto; las impares no.
+    const rows = ids.map((id, i) => row(id, i % 2 === 0 ? { photo_path: `${id}.webp` } : {}));
     const summary = summarizeTherapy(rows);
-    expect(summary.faces.map((f) => f.id)).toEqual(["b", "d", "e", "g", "a", "c"]);
-    expect(summary.faces.map((f) => f.photoPath === null)).toEqual([false, false, false, false, true, true]);
-    expect(summary.hiddenPeople).toBe(2);
+    expect(summary.faces.map((f) => f.id)).toEqual(["a", "c", "e", "g", "i", "k", "b", "d", "f"]);
+    expect(summary.faces.map((f) => f.photoPath === null)).toEqual([false, false, false, false, false, false, true, true, true]);
+    expect(summary.hiddenPeople).toBe(3);
   });
 
   it("fills the free places with people without a photo, who show their initials", () => {
@@ -25,11 +27,12 @@ describe("summarizeTherapy", () => {
   });
 
   it("never lets people without a photo take the place of one with a photo", () => {
-    const rows = [row("a"), row("b"), row("c"), row("d"), row("e"), row("f"), row("g", { photo_path: "g.webp" })];
+    const rows = [..."abcdefghij"].map((id) => row(id));
+    rows.push(row("z", { photo_path: "z.webp" }));
     const summary = summarizeTherapy(rows);
-    expect(summary.faces[0]?.id).toBe("g");
-    expect(summary.faces).toHaveLength(6);
-    expect(summary.hiddenPeople).toBe(1);
+    expect(summary.faces[0]?.id).toBe("z");
+    expect(summary.faces).toHaveLength(9);
+    expect(summary.hiddenPeople).toBe(2);
   });
 
   it("ignores blank photo paths as no photo, and skips rows without a name or id", () => {
