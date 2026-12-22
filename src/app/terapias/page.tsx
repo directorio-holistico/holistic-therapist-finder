@@ -4,10 +4,14 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
+import { Avatar } from "@/components/avatar";
+import { CountryFlag } from "@/components/country-flag";
 import { HealthNotice } from "@/components/health-notice";
 import { SiteHeader } from "@/components/site-header";
+import { flagSrc } from "@/lib/card-view";
 import { countLabel, landingMetadata } from "@/lib/landing-meta";
 import { therapyPath } from "@/lib/seo-places";
+import { summarizeTherapy } from "@/lib/therapy-summary";
 import { LandingSkeleton } from "./landing";
 import { loadSeoIndex } from "./data";
 
@@ -32,14 +36,42 @@ async function TherapyList() {
           <p className="mt-8 text-apagado">Todavía no hay terapias publicadas. <Link className="underline" href="/buscar">Ir a la búsqueda</Link>.</p>
         ) : (
           <ul className="mt-8 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {index.therapies.map((therapy) => (
-              <li key={therapy.id}>
-                <Link className="flex h-full flex-col rounded-2xl border border-linea bg-superficie p-4 hover:border-acento" href={therapyPath(therapy)}>
-                  <span className="font-display text-lg font-semibold text-tinta">{therapy.short}</span>
-                  <span className="mt-1 text-sm text-apagado">{countLabel(therapy.rows.length)}</span>
-                </Link>
-              </li>
-            ))}
+            {index.therapies.map((therapy) => {
+              const summary = summarizeTherapy(therapy.rows);
+              return (
+                <li key={therapy.id}>
+                  {/* The whole card goes to the therapy page (owner decision 22/12/2026): faces are not links, so nobody is at a disadvantage. */}
+                  {/* Toda la tarjeta lleva a la página de la terapia (decisión del titular, 22/12/2026): las caras no son enlaces, así nadie queda en desventaja. */}
+                  <Link className="flex h-full flex-col rounded-2xl border border-linea bg-superficie p-4 hover:border-acento" href={therapyPath(therapy)}>
+                    <span className="font-display text-lg font-semibold text-tinta">{therapy.short}</span>
+                    {summary.faces.length > 0 && (
+                      <span className="mt-3 flex items-center">
+                        <span className="flex -space-x-2">
+                          {summary.faces.map((face) => (
+                            <span key={face.id} className="rounded-full ring-2 ring-superficie">
+                              <Avatar name={face.name} photoPath={face.photoPath} size="sm" />
+                            </span>
+                          ))}
+                        </span>
+                        {summary.hiddenPeople > 0 && <span className="ml-2 text-sm text-apagado">+{summary.hiddenPeople}</span>}
+                      </span>
+                    )}
+                    <span className="mt-2 text-sm text-apagado">{countLabel(therapy.rows.length)}</span>
+                    {summary.countries.length > 0 && (
+                      <span className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-tinta">
+                        {summary.countries.map((country) => (
+                          <span key={country.name} className="inline-flex items-center gap-1.5">
+                            {flagSrc(country.iso) ? <CountryFlag iso={country.iso} name={country.name} inline /> : <span>{country.name}</span>}
+                            <span className="text-apagado">{country.count}</span>
+                          </span>
+                        ))}
+                        {summary.hiddenCountries > 0 && <span className="text-apagado">+{summary.hiddenCountries}</span>}
+                      </span>
+                    )}
+                  </Link>
+                </li>
+              );
+            })}
           </ul>
         )}
         <HealthNotice className="mt-10" />
