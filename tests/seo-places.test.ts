@@ -4,7 +4,7 @@
 import { describe, expect, it } from "vitest";
 import { landingDescription, landingTitle } from "@/lib/landing-meta";
 import { buildSeoIndex, cityPath, countryPath, findCity, findCountry, findTherapy, type PlaceRow, seoPaths, therapyPath } from "@/lib/seo-places";
-import { therapyIntro } from "@/lib/therapy-intros";
+import { THERAPY_INTROS, therapyIntro } from "@/lib/therapy-intros";
 
 const REIKI = { id: 1, name: "Reiki", short: "Reiki" };
 const YOGA = { id: 2, name: "Yoga", short: "Yoga" };
@@ -159,7 +159,18 @@ describe("titles, descriptions and intros", () => {
     expect(landingDescription("Reiki", 3, "Argentina")).not.toMatch(/cura|sana|trata/i);
   });
 
-  it("a therapy without an approved text has no intro", () => {
-    expect(therapyIntro({ name: "Reiki", short: "Reiki" })).toBeNull();
+  it("a therapy without an approved text has no intro, and one with a text finds it by short or full name", () => {
+    expect(therapyIntro({ name: "Terapia que no existe", short: "Terapia que no existe" })).toBeNull();
+    expect(therapyIntro({ name: "Reiki", short: "Reiki" })).toContain("japonés");
+    expect(therapyIntro({ name: "BioDecodificación / Biodescodificación", short: "BioDecodificación" })).not.toBeNull();
+  });
+
+  it("no approved text promises a cure or a result (moderation criteria) and every text has a reasonable length", () => {
+    const forbidden = /\b(cur[ao]r?|curaci|sanar|sana\b|sanaci|garantiz|elimina)/i;
+    for (const [slug, text] of Object.entries(THERAPY_INTROS)) {
+      expect(text, slug).not.toMatch(forbidden);
+      expect(text.length, slug).toBeGreaterThan(40);
+      expect(text.length, slug).toBeLessThan(520);
+    }
   });
 });
