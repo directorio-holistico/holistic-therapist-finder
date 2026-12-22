@@ -10,7 +10,7 @@ import { SITE_NAME, SITE_SLOGAN } from "@/lib/site";
 export default function Home() {
   return (
     <>
-      <SiteHeader />
+      <SiteHeader hideTherapistLink />
       {/* Data for search engines (name and publisher only). < is escaped so the text can never close the tag. / Datos para buscadores (solo nombre y editor). Se escapa < para que el texto nunca cierre la etiqueta. */}
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(siteJsonLd()).replace(/</g, "\\u003c") }} />
       <main className="relative flex flex-1 flex-col items-center overflow-hidden px-6 pb-20 pt-6 text-center">

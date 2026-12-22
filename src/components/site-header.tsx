@@ -5,7 +5,7 @@ import { AccountPlaceholder, HeaderAccount } from "@/components/header-account";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { SITE_NAME } from "@/lib/site";
 
-export function SiteHeader() {
+export function SiteHeader({ hideTherapistLink = false }: { hideTherapistLink?: boolean } = {}) {
   return (
     <header className="relative z-10 flex items-center justify-between gap-2 px-4 py-4 sm:gap-4 sm:px-8">
       <Link href="/" aria-label={`${SITE_NAME}, inicio`} className="flex min-h-11 shrink-0 items-center gap-2 rounded-md sm:gap-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-acento">
@@ -20,7 +20,7 @@ export function SiteHeader() {
         </Link>
         {/* the session is read on the server inside Suspense: the rest of the page stays static / la sesión se lee en el servidor dentro de Suspense: el resto de la página sigue estática */}
         <Suspense fallback={<AccountPlaceholder />}>
-          <HeaderAccount />
+          <HeaderAccount hideTherapistLink={hideTherapistLink} />
         </Suspense>
         <ThemeToggle />
       </nav>

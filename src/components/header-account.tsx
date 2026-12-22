@@ -37,9 +37,11 @@ export function AccountPlaceholder() {
   );
 }
 
-export async function HeaderAccount() {
+// `hideTherapistLink`: the home page already has a big "Soy terapeuta" button, so there the logged-out link is left out of the header. A logged-in person still sees "Mi cuenta" and "Salir".
+// `hideTherapistLink`: el inicio ya tiene un botón grande "Soy terapeuta", así que ahí se omite el enlace sin sesión del encabezado. Quien tiene sesión sigue viendo "Mi cuenta" y "Salir".
+export async function HeaderAccount({ hideTherapistLink = false }: { hideTherapistLink?: boolean }) {
   const store = await cookies();
-  if (!hasSessionCookie(store.getAll().map((cookie) => cookie.name))) return <LoggedOutLink />;
+  if (!hasSessionCookie(store.getAll().map((cookie) => cookie.name))) return hideTherapistLink ? null : <LoggedOutLink />;
   return (
     <>
       <Link href="/mi-perfil" className={BUTTON}>
