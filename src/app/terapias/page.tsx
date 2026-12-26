@@ -8,7 +8,9 @@ import { Avatar } from "@/components/avatar";
 import { CountryFlag } from "@/components/country-flag";
 import { HealthNotice } from "@/components/health-notice";
 import { SiteHeader } from "@/components/site-header";
+import { CountryCounts } from "@/app/buscar/country-counts";
 import { flagSrc } from "@/lib/card-view";
+import { getCountryCounts } from "@/lib/catalog-cache";
 import { countLabel, landingMetadata } from "@/lib/landing-meta";
 import { therapyPath } from "@/lib/seo-places";
 import { summarizeTherapy } from "@/lib/therapy-summary";
@@ -22,12 +24,17 @@ export const metadata: Metadata = landingMetadata({
 });
 
 async function TherapyList() {
-  const index = await loadSeoIndex();
+  const [index, countryCounts] = await Promise.all([loadSeoIndex(), getCountryCounts()]);
   return (
     <>
       <SiteHeader />
       <main className="mx-auto w-full max-w-5xl px-4 py-8">
-        <h1 className="font-display text-3xl font-semibold leading-tight text-tinta sm:text-4xl">Terapias holísticas</h1>
+        {/* Same flags and totals as the search page: general information, fixed numbers (same component). */}
+        {/* Mismas banderas y totales que la página de búsqueda: información general, números fijos (mismo componente). */}
+        <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
+          <h1 className="font-display text-3xl font-semibold leading-tight text-tinta sm:text-4xl">Terapias holísticas</h1>
+          <CountryCounts counts={countryCounts} />
+        </div>
         <p className="mt-4 max-w-3xl text-tinta">
           Estas son las terapias que hoy tienen terapeutas con perfil publicado. Elegí una para ver quién la ofrece, o usá la{" "}
           <Link className="underline" href="/buscar">búsqueda</Link> para filtrar por país, ciudad y modo de atención.
