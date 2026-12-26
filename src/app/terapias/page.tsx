@@ -24,7 +24,10 @@ export const metadata: Metadata = landingMetadata({
 });
 
 async function TherapyList() {
-  const [index, countryCounts] = await Promise.all([loadSeoIndex(), getCountryCounts()]);
+  // In order, not in parallel: loadSeoIndex() calls connection() first, so nothing touches the database during the build.
+  // En orden, no en paralelo: loadSeoIndex() llama primero a connection(), así nada toca la base durante el build.
+  const index = await loadSeoIndex();
+  const countryCounts = await getCountryCounts();
   return (
     <>
       <SiteHeader />
